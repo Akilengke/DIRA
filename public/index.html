@@ -297,15 +297,29 @@ td.num { font-family: var(--f-mono); text-align: right; } th.num { text-align: r
 .trow { cursor: pointer; }
 
 /* live tv */
-.tvgrid { grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+.tvgrid { grid-template-columns: 260px minmax(0, 1fr); align-items: start; }
 @media (max-width: 1000px) { .tvgrid { grid-template-columns: minmax(0, 1fr); } }
 .chan { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
 .chan b { font: 600 var(--s-3)/1.2 var(--f-display); letter-spacing: .04em; }
 .chan .m { font: 400 11px var(--f-mono); color: var(--dim); }
 .chan .row { grid-column: 1 / -1; }
-.wall { display: grid; gap: 10px; }
-.wall.l1 { grid-template-columns: minmax(0, 1fr); } .wall.l2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wall.l4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 700px) { .wall.l2, .wall.l4 { grid-template-columns: minmax(0, 1fr); } }
+.wall { display: grid; gap: 6px; }
+.wall.l1 { grid-template-columns: minmax(0, 1fr); max-width: 880px; } .wall.l2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wall.l4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wall.l6, .wall.l9 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wall.l9 { max-width: 1100px; } .wall.l16 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1200px) { .wall.l4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wall.l9 .slot header, .wall.l16 .slot header { padding: 3px 7px; font-size: 9.5px; letter-spacing: .08em; }
+.wall.l9 .slot header .btn, .wall.l16 .slot header .btn { padding: 2px 6px; font-size: 9px; }
+.wall.l16 .standby b { font-size: 11px; } .wall.l16 .standby { padding: 6px; font-size: 10px; }
+.standby .why { display: block; margin-bottom: 10px; }
+.wall.l4 .standby .why, .wall.l6 .standby .why, .wall.l9 .standby .why, .wall.l16 .standby .why { display: none; }
+.wall.l4 .standby b, .wall.l6 .standby b, .wall.l9 .standby b { font-size: 13px; }
+/* compact channel list: one line per channel, scrolls */
+#tvList { max-height: 62vh; overflow: auto; margin: 0 -4px; padding: 0 4px; }
+#v-tv .chan { padding: 6px 0; gap: 2px 8px; }
+#v-tv .chan b { font-size: .86rem; }
+#v-tv .chan .row { gap: 4px; }
+#v-tv .chan .btn { padding: 3px 7px; font-size: 9.5px; }
+@media (max-width: 700px) { .wall.l2, .wall.l4, .wall.l6, .wall.l9 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wall.l16 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .slot { border: 1px solid var(--line-2); background: #000; display: flex; flex-direction: column; min-width: 0; }
 .slot header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--hull-2); font: 600 11px var(--f-display); letter-spacing: .12em; text-transform: uppercase; }
 .slot header .live { color: var(--crit); display: inline-flex; gap: 6px; align-items: center; }
@@ -724,7 +738,7 @@ tr.on td { background: rgba(240,180,60,.12); }
     </div>
     <div class="panel">
       <header><h2>Video wall</h2>
-        <div class="row"><span class="label">Layout</span><button class="btn sm" data-l="1" aria-pressed="false">1</button><button class="btn sm" data-l="2" aria-pressed="false">2</button><button class="btn sm" data-l="4" aria-pressed="true">4</button></div>
+        <div class="row"><span class="label">Screens</span><button class="btn sm" data-l="1" aria-pressed="false">1</button><button class="btn sm" data-l="2" aria-pressed="false">2</button><button class="btn sm" data-l="4" aria-pressed="true">4</button><button class="btn sm" data-l="6" aria-pressed="false">6</button><button class="btn sm" data-l="9" aria-pressed="false">9</button><button class="btn sm" data-l="16" aria-pressed="false">16</button><button class="btn sm" id="tvFill" title="Fill every screen with channels from the list">Fill</button></div>
       </header>
       <div class="wall l4" id="wall"></div>
       <p class="note" id="tvNote" style="margin-top:12px"></p>
@@ -973,7 +987,11 @@ const DEFAULT_TV = [
   { id: 'sabc', name: 'SABC News', city: 'Johannesburg', url: 'https://www.youtube.com/@SABCNews/live' },
   { id: 'nhk', name: 'NHK World-Japan', city: 'Tokyo', url: 'https://www.youtube.com/@NHKWORLDJAPAN/live' },
   { id: 'abcau', name: 'ABC News Australia', city: 'Sydney', url: 'https://www.youtube.com/@abcnewsaustralia/live' },
-  { id: 'nasa', name: 'NASA Live', city: 'Washington', url: 'https://www.youtube.com/@NASA/live' }
+  { id: 'nasa', name: 'NASA Live', city: 'Washington', url: 'https://www.youtube.com/@NASA/live' },
+  { id: 'trt', name: 'TRT World', city: 'Istanbul', url: 'https://www.youtube.com/@trtworld/live' },
+  { id: 'cna', name: 'CNA', city: 'Singapore', url: 'https://www.youtube.com/@channelnewsasia/live' },
+  { id: 'wion', name: 'WION', city: 'Delhi', url: 'https://www.youtube.com/@WION/live' },
+  { id: 'euronews', name: 'Euronews', city: 'Brussels', url: 'https://www.youtube.com/@euronews/live' }
 ];
 
 const S = {
@@ -2097,7 +2115,7 @@ const TV = (() => {
     if (p.type === 'hls') return `<video data-hls="${esc(ch.url)}" autoplay muted controls playsinline></video>`;
     return null;
   }
-  const standby = ch => `<div class="standby"><div><b>Uplink standby</b>${API.server ? 'This link can’t be embedded. Open it in a new tab instead.' : 'Video can’t play inside this hosted test page. On your own Scavenge server the stream plays right here.'}<br><br><a class="btn sm" href="${esc(ch.url)}" target="_blank" rel="noopener">Watch ${esc(ch.name)} ↗</a></div></div>`;
+  const standby = ch => `<div class="standby"><div><b>Uplink standby</b><span class="why">${API.server ? 'This link can’t be embedded. Open it in a new tab instead.' : 'Video can’t play inside this hosted test page. On your own Scavenge server the stream plays right here.'}</span><a class="btn sm" href="${esc(ch.url)}" target="_blank" rel="noopener">Watch ${esc(ch.name)} ↗</a></div></div>`;
   let hlsLoading = null;
   function attachHls(root) {
     root.querySelectorAll('video[data-hls]').forEach(v => {
@@ -2130,7 +2148,7 @@ const TV = (() => {
   }
   function play(id) {
     const ch = byId(id); if (!ch) return;
-    const w = S.tv.wall.filter(x => x !== id); w.unshift(id); S.tv.wall = w.slice(0, 4); save();
+    const w = S.tv.wall.filter(x => x !== id); w.unshift(id); S.tv.wall = w.slice(0, 16); save();
     if (location.hash !== '#tv') location.hash = 'tv'; else { renderList(); renderWall(); }
   }
   function init() {
@@ -2143,6 +2161,7 @@ const TV = (() => {
     };
     $('#wall').onclick = e => { const b = e.target.closest('[data-clear]'); if (!b) return; S.tv.wall.splice(+b.dataset.clear, 1); save(); renderList(); renderWall(); };
     $$('#v-tv [data-l]').forEach(b => (b.onclick = () => { S.tv.layout = +b.dataset.l; save(); renderWall(); }));
+    $('#tvFill').onclick = () => { const rest = S.tv.list.map(c => c.id).filter(id => !S.tv.wall.includes(id)); S.tv.wall = S.tv.wall.concat(rest).slice(0, 16); save(); renderList(); renderWall(); };
     $('#tvForm').onsubmit = e => {
       e.preventDefault(); const err = $('#tvErr'); err.hidden = true;
       const url = $('#tvUrl').value.trim(), name = $('#tvName').value.trim();
@@ -2151,7 +2170,7 @@ const TV = (() => {
       S.tv.list.push(ch); save(); $('#tvForm').reset(); play(ch.id); MapView.render();
     };
     $('#tvNote').textContent = API.server
-      ? 'Streams start muted so several can play at once; unmute the one you want to hear. YouTube links are resolved to the channel’s current live broadcast by your server.'
+      ? 'Up to 16 screens. Streams start muted so several can play at once; unmute the one you want to hear. Sixteen live videos use a lot of bandwidth and CPU, so 9 is a good maximum on a laptop. YouTube links are resolved to each channel’s current live broadcast by your server.'
       : 'This hosted test page can’t embed video from other sites, so each slot links out to the live stream. Run the Scavenge server and the same wall plays YouTube live channels, HLS (.m3u8) and MP4 streams inline.';
   }
   return { init, render() { renderList(); renderWall(); }, play };
