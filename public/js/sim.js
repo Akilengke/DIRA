@@ -315,7 +315,45 @@
         notes: ['Simulated data. On the live site, routes come from TomTom live traffic (or OpenStreetMap) and cameras from OpenStreetMap.'], cameraCount: CAMS.length, updated: Date.now() };
     }
 
-    return { post, burst, backfill, events, incidents, transmission, flights, atc, traffic, route };
+    // ---- simulated analytics for the admin's own accounts (test site / demo mode) ----
+    const SIM_ACCOUNTS = [
+      { id: 'sim_x', platform: 'x', handle: '@scavenge_ops', name: 'Scavenge Ops', base: 18400, imp: 2600 },
+      { id: 'sim_bsky', platform: 'bluesky', handle: '@scavenge.bsky.social', name: 'Scavenge', base: 2310, imp: null }
+    ];
+    const POST_LINES = ['Heavy rain over #Nairobi this evening; Mombasa Road flooding reported near Imara Daima. #KenyaRains', 'Thread: what the latest satellite passes show about the Horn of Africa drought. #OSINT',
+      'Morning brief: 3 heavy jams in Nairobi, cause mapped on the console. #Traffic', 'New: route planner now avoids flooded roads automatically. #OSINT #Nairobi', 'Quake M4.8 off the Kenyan coast, no damage reported so far. #Earthquake',
+      'Watching #COP31 side events: climate finance is the word of the week.', 'How we geo-tag posts without coordinates: a quick explainer. #AI #OSINT', 'Evening traffic: Thika Road clear, Waiyaki Way slow after a breakdown. #Traffic',
+      'Protest march planned in the CBD tomorrow; expect closures around Uhuru Highway. #Nairobi', 'Weekly trends: #KenyaRains leads, followed by #AI and #COP31.', 'Flight tracking tip: filter by squawk 7700 to see emergencies first.',
+      'Open data matters: GDELT + USGS + NASA EONET in one view. #OSINT', 'Air quality dipping in Nairobi this week. #Climate', 'Q&A tonight at 8pm on open-source intelligence tools. #OSINT #AI'];
+    const MENTIONS = ['@scavenge_ops great breakdown of the flooding, thanks!', '@scavenge_ops this is really useful for my commute', '@scavenge_ops wrong, the road was clear this morning',
+      '@scavenge_ops love the new route planner', '@scavenge_ops can you add Mombasa traffic?', '@scavenge_ops terrible take on the protest coverage', '@scavenge_ops excellent thread, sharing with my team',
+      '@scavenge_ops how do you get the satellite data?', '@scavenge_ops the map keeps getting better', '@scavenge_ops awful lag on the flights layer today'];
+    const AUTHORS = ['@wanjiku_k', '@nbo_commuter', '@data_dan', '@amani.reports', '@kibet_tech', '@mazingira_ke', '@juma_maps', '@akinyi_o'];
+    function accountAnalytics(id, days = 30) {
+      const acc = SIM_ACCOUNTS.find(a => a.id === id) || SIM_ACCOUNTS[0], now = Date.now(), D = 86400000;
+      let seed = [...acc.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+      const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+      const posts = [];
+      for (let d = 0; d < days; d++) {
+        const n = rnd() < 0.15 ? 0 : 1 + Math.floor(rnd() * 3);
+        for (let k = 0; k < n; k++) {
+          const hour = [7, 8, 8, 12, 13, 17, 18, 19, 19, 20, 21][Math.floor(rnd() * 11)], ts = Math.floor((now - d * D) / D) * D + (hour - 3) * 3600000 + Math.floor(rnd() * 3600000);
+          if (ts > now) continue;
+          const text = POST_LINES[Math.floor(rnd() * POST_LINES.length)], boost = (/flood|protest|quake/i.test(text) ? 2.4 : 1) * ([7, 8, 18, 19, 20].includes(hour) ? 1.6 : 0.8);
+          const imp = acc.imp ? Math.round(acc.imp * boost * Math.exp((rnd() - 0.5) * 1.3)) : null, eng = (acc.imp ? imp : 120 * boost) * (0.02 + rnd() * 0.03);
+          posts.push({ id: acc.id + '_' + d + '_' + k, text, ts, url: '#', impressions: imp, likes: Math.round(eng * 0.62), reposts: Math.round(eng * 0.18), replies: Math.round(eng * 0.12), quotes: Math.round(eng * 0.04), bookmarks: Math.round(eng * 0.05),
+            profileClicks: imp ? Math.round(imp * 0.004) : null, linkClicks: imp && /explainer|thread|tip/i.test(text) ? Math.round(imp * 0.006) : imp ? 0 : null, tags: (text.match(/#\w+/g) || []) });
+        }
+      }
+      posts.sort((a, b) => b.ts - a.ts);
+      const mentions = Array.from({ length: 14 }, (_, i) => ({ id: 'm' + i, text: MENTIONS[Math.floor(rnd() * MENTIONS.length)].replace('@scavenge_ops', acc.handle), ts: now - Math.floor(rnd() * days * D), author: AUTHORS[Math.floor(rnd() * AUTHORS.length)], authorFollowers: Math.floor(rnd() * 5000), likes: Math.floor(rnd() * 20), url: '#' })).sort((a, b) => b.ts - a.ts);
+      const history = Array.from({ length: Math.min(days, 30) }, (_, i) => ({ d: new Date(now - (Math.min(days, 30) - 1 - i) * D).toISOString().slice(0, 10), f: Math.round(acc.base * (0.94 + 0.06 * i / 29) + (rnd() - 0.5) * 30) }));
+      return { id: acc.id, platform: acc.platform, simulated: true, days, fetchedAt: now, profile: { name: acc.name, handle: acc.handle, url: '#', bio: 'Open-source intelligence, simulated account for the test site.' },
+        stats: { followers: history[history.length - 1].f, following: 412, posts: 3120 }, posts, mentions, history, metric: acc.imp ? 'impressions' : null,
+        warnings: acc.imp ? [] : ['Bluesky does not publish view counts; engagement is likes, reposts, replies and quotes.'], cost: acc.platform === 'x' ? { usd: +(0.01 + posts.length * 0.001 + mentions.length * 0.005).toFixed(3), note: 'Simulated. On your server this is the approximate X API cost of a refresh.' } : null };
+    }
+
+    return { post, burst, backfill, events, incidents, transmission, flights, atc, traffic, route, accountAnalytics, SIM_ACCOUNTS };
   }
 
   return { create, PLATFORMS: Object.keys(PLATFORMS) };

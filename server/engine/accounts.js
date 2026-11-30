@@ -21,8 +21,8 @@ const basic = (id, secret) => 'Basic ' + Buffer.from(`${id}:${secret}`).toString
 const PLATFORMS = {
   x: {
     label: 'X (Twitter)', kind: 'oauth', pkce: true, portal: 'https://developer.x.com/en/portal/dashboard',
-    reads: 'Recent posts matching your watch terms and alert rules.',
-    needs: 'An X developer app (OAuth 2.0, type “Web App”). Searching posts needs an X API plan that includes recent search.',
+    reads: 'Your account analytics (followers, impressions and engagement on your posts, mentions) and recent posts matching your watch terms.',
+    needs: 'An X developer app (OAuth 2.0, type “Web App”) with pay-per-use API credits. Reading your own posts is the cheapest tier; searching all posts costs more.',
     authorize: (c, p) => `https://x.com/i/oauth2/authorize?${form({ response_type: 'code', client_id: c.id, redirect_uri: p.redirect, scope: 'tweet.read users.read offline.access', state: p.state, code_challenge: p.challenge, code_challenge_method: 'S256' })}`,
     exchange: (c, p) => call('https://api.x.com/2/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(c.secret ? { Authorization: basic(c.id, c.secret) } : {}) }, body: form({ grant_type: 'authorization_code', code: p.code, redirect_uri: p.redirect, code_verifier: p.verifier, client_id: c.id }) }),
     refresh: (c, t) => call('https://api.x.com/2/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(c.secret ? { Authorization: basic(c.id, c.secret) } : {}) }, body: form({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: c.id }) }),
@@ -206,7 +206,8 @@ function createAccounts({ dataDir, auth }) {
   }
   const hasAny = platform => db.accounts.some(a => a.platform === platform);
 
-  return { list, start, callback, remove, setApp, clearApp, forPlatform, hasAny, PLATFORMS, key: name => { const a = app(name); return a ? a.id : null; } };
+  const listRaw = () => db.accounts.map(a => ({ id: a.id, platform: a.platform, handle: a.handle }));
+  return { list, listRaw, start, callback, remove, setApp, clearApp, forPlatform, hasAny, PLATFORMS, key: name => { const a = app(name); return a ? a.id : null; } };
 }
 
 module.exports = { createAccounts, PLATFORMS };

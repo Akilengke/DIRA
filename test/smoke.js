@@ -35,6 +35,10 @@ const ok = (c, m) => { if (!c) { console.error('✗ ' + m); srv.kill(); process.
   const tr = await fetch(base + '/api/tx', { method: 'POST', headers: { 'X-Freq': '145500000', Cookie: cookie }, body: Buffer.alloc(3000) });
   ok(tr.status === 403, 'transmit refused when disabled');
   ok(typeof (await j('/api/sdr/status')).available === 'boolean', 'sdr status');
+  ok((await fetch(base + '/api/accounts/analytics?id=sim_x')).status === 401, 'account analytics need the admin');
+  const mine = await j('/api/accounts/mine');
+  const an = await j('/api/accounts/analytics?id=' + mine[0].id + '&days=30');
+  ok(mine.length && an.posts.length > 10 && an.stats.followers > 0 && an.mentions.length, 'account analytics (demo)');
   const rt = await fetch(base + '/api/route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'JKIA', to: 'Westlands' }) });
   ok(rt.status === 401, 'route planning needs the admin');
   const rp = await j('/api/route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'JKIA', to: 'Westlands' }) });

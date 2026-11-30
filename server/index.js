@@ -25,6 +25,8 @@ const accounts = createAccounts({ dataDir: DATA, auth });
 social.setAccounts(accounts);
 const { createTraffic } = require('./connectors/traffic');
 const traffic = createTraffic({ key: () => accounts.key('tomtom'), posts: () => state.posts.slice(-4000) });
+const { createAccountStats } = require('./engine/accstats');
+const accStats = createAccountStats({ dataDir: DATA, accounts });
 const { createStreams } = require('./engine/streams');
 const streams = createStreams(DATA);
 const { createRouting } = require('./connectors/routing');
@@ -78,6 +80,15 @@ const routes = {
   'POST /api/accounts/connect': async (q, req) => { const b = await readBody(req); return accounts.start(b.platform, b, req); },
   'POST /api/accounts/app': async (q, req) => { const b = await readBody(req); return b.clear ? accounts.clearApp(b.platform) : accounts.setApp(b.platform, b); },
   'DELETE /api/accounts': q => accounts.remove(q.get('id')),
+  'GET /api/accounts/mine': (q, req) => {
+    if (!auth.isOperator(req)) throw Object.assign(new Error('Sign in as admin to see your accounts.'), { code: 401 });
+    const l = accounts.listRaw(); return l.length || !demoSim ? l : demoSim.SIM_ACCOUNTS.map(a => ({ id: a.id, platform: a.platform, handle: a.handle }));
+  },
+  'GET /api/accounts/analytics': (q, req) => {
+    if (!auth.isOperator(req)) throw Object.assign(new Error('Account analytics are for the admin. Sign in first.'), { code: 401 });
+    if (demoSim && /^sim_/.test(q.get('id') || '')) return demoSim.accountAnalytics(q.get('id'), +q.get('days') || 30);
+    return accStats.get(q.get('id'), { refresh: q.get('refresh') === '1', days: +q.get('days') || 30, mentions: q.get('mentions') === '0' ? 0 : 25 });
+  },
   'GET /api/health': () => ({ ok: true, mode: process.env.SCAVENGE_DEMO === '1' ? 'demo' : 'live', posts: state.posts.length, uptime: process.uptime() }),
   'GET /api/sources': () => ({ connectors: social.map(c => ({ id: c.id, label: c.label, free: c.free, enabled: c.enabled(), needs: c.needs || null, status: state.sources[c.id] || null })), earth: Object.values(state.sources).filter(s => /^(earth|emg)_/.test(s.id)) }),
   'GET /api/feed': q => { const p = scoped(q); const lim = Math.min(+q.get('limit') || 200, 2000); return p.slice(-lim).reverse(); },

@@ -387,6 +387,35 @@ tr.on td { background: rgba(240,180,60,.12); }
 .atc .strm .m { font: 400 11px var(--f-mono); color: var(--dim); }
 .atc form.add { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: end; margin-top: 8px; }
 .atc form.add input[type=text], .atc form.add input[type=url] { width: 100%; }
+.ma .kpis { margin: 12px 0; }
+.ma .accchip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--line-2); background: var(--hull-2); cursor: pointer; color: var(--fg); font: 500 12px var(--f-mono); }
+.ma .accchip[aria-selected="true"] { border-color: var(--ion); color: var(--ion); box-shadow: inset 0 -2px 0 var(--ion); }
+.ma .accchip i { width: 8px; height: 8px; border-radius: 50%; }
+.ma .prof { display: flex; gap: 12px; align-items: center; margin-top: 12px; min-width: 0; }
+.ma .prof img { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-2); flex: none; }
+.ma .prof .t { min-width: 0; }
+.ma .prof .t b { font: 700 1.05rem var(--f-display); letter-spacing: .06em; }
+.ma .prof .t p { margin: 2px 0 0; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma .cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; margin-top: 4px; }
+@media (max-width: 900px) { .ma .cols { grid-template-columns: minmax(0, 1fr); } }
+.ma .chartbox { position: relative; height: 230px; }
+.ma .heat { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 2px; font: 500 9px var(--f-mono); color: var(--dim); }
+.ma .heat span { height: 16px; display: flex; align-items: center; }
+.ma .heat .c { background: var(--void); border: 1px solid var(--line); height: 16px; }
+.ma .tbl { overflow-x: auto; }
+.ma table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ma th { text-align: right; font: 600 10px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); padding: 6px 8px; border-bottom: 1px solid var(--line-2); white-space: nowrap; cursor: pointer; }
+.ma th:first-child, .ma td:first-child { text-align: left; }
+.ma td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
+.ma td.txt { max-width: 46ch; min-width: 24ch; white-space: normal; line-height: 1.4; }
+.ma td.txt a { color: var(--fg); text-decoration: none; } .ma td.txt a:hover { color: var(--ion); }
+.ma td.txt small { display: block; color: var(--dim); font: 400 10.5px var(--f-mono); margin-top: 2px; }
+.ma .moodbar { display: flex; height: 8px; margin: 6px 0 10px; border: 1px solid var(--line); }
+.ma .mention { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; line-height: 1.45; }
+.ma .mention .h { display: flex; gap: 8px; align-items: baseline; font: 500 11px var(--f-mono); color: var(--dim); }
+.ma .mention .h b { color: var(--fg); }
+.ma .sent { font: 700 9px var(--f-display); letter-spacing: .12em; text-transform: uppercase; padding: 1px 5px; border: 1px solid currentColor; }
+.ma .foot { margin-top: 12px; font: 400 11px var(--f-mono); color: var(--dim); }
 /* sos ticker */
 .sos { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 7px 12px; border: 1px solid var(--crit); background: rgba(255,90,79,.1); border-left: 4px solid var(--crit); font-size: var(--s-2); min-width: 0; }
 .sos[hidden] { display: none; }
@@ -591,6 +620,17 @@ tr.on td { background: rgba(240,180,60,.12); }
 
   <!-- ANALYTICS -->
   <section class="view grid" id="v-analytics" hidden>
+    <div class="panel ma" id="maPanel">
+      <header><h2>Your accounts</h2><span class="label" id="maMeta"></span></header>
+      <div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px">
+        <div class="row" id="maAccs" role="tablist" aria-label="Connected accounts"></div>
+        <div class="row" style="align-items:flex-end">
+          <div class="field"><label class="label" for="maDays">Period</label><select id="maDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+          <button class="btn" id="maRefresh" title="Fetch fresh numbers from the platform">Refresh</button>
+        </div>
+      </div>
+      <div id="maBody"><p class="empty">Loading…</p></div>
+    </div>
     <div class="panel grid" style="gap:12px">
       <div class="row" style="justify-content:space-between;align-items:flex-end">
         <div class="row" style="align-items:flex-end">
@@ -961,6 +1001,8 @@ const API = {
     this.accounts = () => g('api/accounts');
     this.accConnect = body => send('api/accounts/connect', 'POST', body);
     this.accApp = body => send('api/accounts/app', 'POST', body);
+    this.myAccounts = () => g('api/accounts/mine');
+    this.accAnalytics = (id, days, refresh) => g(`api/accounts/analytics?id=${encodeURIComponent(id)}&days=${days}${refresh ? '&refresh=1' : ''}`);
     this.accRemove = id => send('api/accounts?id=' + encodeURIComponent(id), 'DELETE');
     this.server = true;
     setMode(S.mode === 'live' ? 'Live uplink' : 'Server simulator', S.mode !== 'live');
@@ -1008,6 +1050,8 @@ const API = {
     this.deleteRule = async id => { S.rules = S.rules.filter(r => r.id !== id); saveRules(); };
     this.setWatch = async terms => { S.watch = terms; store.set('watch', terms); };
     this.route = async (from, to) => sim.route(from, to);
+    this.myAccounts = async () => sim.SIM_ACCOUNTS.map(a => ({ id: a.id, platform: a.platform, handle: a.handle }));
+    this.accAnalytics = async (id, days) => sim.accountAnalytics(id, days);
     this.findAirports = async q => RAD.findAirports(q);
     const mem = []; this.streams = async () => mem.slice();
     this.addStream = async b => { if (!b.rights) throw new Error('Confirm that you have the right to relay this stream.'); let h; try { h = new URL(b.url).hostname; } catch { throw new Error('Enter a full stream URL (http:// or https://).'); }
@@ -2370,6 +2414,117 @@ const Radio = (() => {
   return { init, show, onTx, onSdr, onIntercom, renderIncidents, listenNear, listenTo, playTx, playStream, playSim, stopAll };
 })();
 
+// ============================================================ YOUR ACCOUNTS: analytics from the admin's connected accounts
+const MyAcc = (() => {
+  let accs = [], sel = store.get('maSel', null), data = null, err = '', busy = false, sort = 'eng', chA = null, chF = null;
+  const PCOL = { x: '#e8f1ff', bluesky: '#4aa8ff', mastodon: '#a78bfa', youtube: '#ff4f4f', reddit: '#ff7a3c', facebook: '#5b8cff', linkedin: '#3fb3d8' };
+  const PLAB = { x: 'X', bluesky: 'Bluesky', mastodon: 'Mastodon', youtube: 'YouTube', reddit: 'Reddit', facebook: 'Facebook', linkedin: 'LinkedIn' };
+  const eng = p => (p.likes || 0) + (p.reposts || 0) + (p.replies || 0) + (p.quotes || 0);
+  const n = v => v == null ? '—' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'k' : Math.round(v).toLocaleString();
+  const pct = v => v == null || !isFinite(v) ? '—' : (v * 100).toFixed(v < 0.1 ? 2 : 1) + '%';
+  async function load(refresh) {
+    const el = $('#maBody'); if (!el) return;
+    if (API.server && !Auth.state().signedIn) { accs = []; data = null; return render(); }
+    try { accs = await API.myAccounts(); } catch (e) { accs = []; err = e.message; }
+    if (!accs.find(a => a.id === sel)) sel = (accs.find(a => a.platform === 'x') || accs[0] || {}).id || null;
+    if (!sel) { data = null; return render(); }
+    busy = true; err = ''; render();
+    try { data = await API.accAnalytics(sel, +$('#maDays').value, refresh); } catch (e) { data = null; err = e.message; }
+    busy = false; render();
+  }
+  function kpis(d, P) {
+    const h = d.history || [], f0 = h.length > 1 ? h[0].f : null, f1 = d.stats.followers;
+    const imp = P.reduce((a, p) => a + (p.impressions || 0), 0), hasImp = P.some(p => p.impressions != null), E = P.reduce((a, p) => a + eng(p), 0);
+    const ment = (d.mentions || []).map(m => C.sentiment(m.text).score), mood = ment.length ? ment.reduce((a, b) => a + b, 0) / ment.length : null;
+    const views = d.metric === 'views' ? 'Views' : 'Impressions';
+    return [
+      [d.platform === 'youtube' ? 'Subscribers' : 'Followers', n(f1), f0 != null && f1 != null ? `<small>${f1 - f0 >= 0 ? '+' : ''}${n(f1 - f0)} since ${h[0].d.slice(5)}</small>` : '', f0 != null && f1 > f0 ? 'pos' : f0 != null && f1 < f0 ? 'neg' : ''],
+      ['Posts', n(P.length), `<small>${d.days} days</small>`],
+      [hasImp ? views : 'Avg engagement', hasImp ? n(imp) : (P.length ? (E / P.length).toFixed(1) : '—'), hasImp ? `<small>${n(P.length ? imp / P.length : 0)}/post</small>` : '<small>per post</small>'],
+      ['Engagements', n(E), '<small>likes · reposts · replies</small>'],
+      [hasImp ? 'Engagement rate' : 'Replies', hasImp ? pct(imp ? E / imp : null) : n(P.reduce((a, p) => a + (p.replies || 0), 0)), ''],
+      ['Mentions mood', mood == null ? '—' : (mood >= 0 ? '+' : '') + mood.toFixed(2), `<small>${(d.mentions || []).length} mentions</small>`, mood > 0.08 ? 'pos' : mood < -0.08 ? 'neg' : '']
+    ].map(([l, v, s, cls]) => `<div class="kpi"><div class="label">${l}</div><div class="v ${cls || ''}">${v}${s || ''}</div></div>`).join('');
+  }
+  function heat(P) {
+    const g = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ n: 0, e: 0 })));
+    for (const p of P) { const t = new Date(p.ts), c = g[(t.getDay() + 6) % 7][t.getHours()]; c.n++; c.e += p.impressions != null ? eng(p) / Math.max(1, p.impressions) : eng(p); }
+    let max = 0; g.forEach(r => r.forEach(c => { c.v = c.n ? c.e / c.n : 0; max = Math.max(max, c.v); }));
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], best = [];
+    g.forEach((r, di) => r.forEach((c, h) => c.n && best.push({ di, h, v: c.v, n: c.n })));
+    best.sort((a, b) => b.v - a.v);
+    const rows = g.map((r, di) => `<span>${days[di]}</span>` + r.map((c, h) => `<div class="c" title="${days[di]} ${String(h).padStart(2, '0')}:00 · ${c.n} post${c.n === 1 ? '' : 's'}" style="${c.n ? `background:rgba(108,207,154,${(0.15 + 0.85 * c.v / (max || 1)).toFixed(2)})` : ''}"></div>`).join('')).join('');
+    const hours = '<span></span>' + Array.from({ length: 24 }, (_, h) => `<span style="justify-content:center">${h % 6 ? '' : h}</span>`).join('');
+    const tip = best.slice(0, 3).map(b => `${days[b.di]} ${String(b.h).padStart(2, '0')}:00`).join(', ');
+    return `<div class="heat">${rows}${hours}</div><p class="note" style="margin:8px 0 0">${tip ? `Best slots so far (your local time): <b style="color:var(--ion)">${tip}</b>. Based on ${P.some(p => p.impressions != null) ? 'engagement rate' : 'engagements'} per post.` : 'Not enough posts yet.'}</p>`;
+  }
+  function tags(P) {
+    const m = new Map();
+    for (const p of P) for (const t of new Set((p.tags || []).map(x => x.toLowerCase()))) { const r = m.get(t) || { t, n: 0, e: 0, i: 0 }; r.n++; r.e += eng(p); r.i += p.impressions || 0; m.set(t, r); }
+    const avg = P.length ? P.reduce((a, p) => a + eng(p), 0) / P.length : 0;
+    const L = [...m.values()].sort((a, b) => b.e / b.n - a.e / a.n).slice(0, 10);
+    return L.length ? `<table><thead><tr><th>Hashtag</th><th>Posts</th><th>Avg eng.</th><th>vs. avg</th></tr></thead><tbody>${L.map(r => { const v = r.e / r.n, d = avg ? v / avg - 1 : 0; return `<tr><td>${esc(r.t)}</td><td>${r.n}</td><td>${v.toFixed(1)}</td><td style="color:${d >= 0 ? 'var(--ok)' : 'var(--crit)'}">${d >= 0 ? '+' : ''}${Math.round(d * 100)}%</td></tr>`; }).join('')}</tbody></table>` : '<p class="empty">No hashtags in this period.</p>';
+  }
+  function top(P, d) {
+    const hasImp = P.some(p => p.impressions != null), key = { eng: eng, imp: p => p.impressions || 0, rate: p => p.impressions ? eng(p) / p.impressions : 0, new: p => p.ts }[sort] || eng;
+    const L = P.slice().sort((a, b) => key(b) - key(a)).slice(0, 12);
+    const cols = [['Post', null], ['Date', 'new'], ...(hasImp ? [[d.metric === 'views' ? 'Views' : 'Impr.', 'imp']] : []), ['Likes', null], ['Reposts', null], ['Replies', null], ['Eng.', 'eng'], ...(hasImp ? [['Rate', 'rate']] : [])];
+    return `<table><thead><tr>${cols.map(([l, k]) => `<th ${k ? `data-sort="${k}"` : ''} style="${k === sort ? 'color:var(--ion)' : ''}">${l}${k === sort ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${L.map(p => `<tr>
+      <td class="txt"><a href="${p.url && p.url !== '#' ? esc(p.url) : '#'}" target="_blank" rel="noopener">${esc(p.text.slice(0, 180))}${p.text.length > 180 ? '…' : ''}</a>${p.linkClicks != null || p.profileClicks != null ? `<small>${p.linkClicks != null ? p.linkClicks + ' link clicks · ' : ''}${p.profileClicks != null ? p.profileClicks + ' profile visits' : ''}</small>` : ''}</td>
+      <td>${new Date(p.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>${hasImp ? `<td>${n(p.impressions)}</td>` : ''}<td>${n(p.likes)}</td><td>${n(p.reposts)}</td><td>${n(p.replies)}</td><td><b>${n(eng(p))}</b></td>${hasImp ? `<td>${pct(p.impressions ? eng(p) / p.impressions : null)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  }
+  function mentions(M) {
+    if (!M || !M.length) return '<p class="empty">No recent mentions.</p>';
+    const s = M.map(m => Object.assign({ s: C.sentiment(m.text) }, m)), c = { positive: 0, neutral: 0, negative: 0 }; s.forEach(m => c[m.s.label]++);
+    const col = { positive: 'var(--ok)', neutral: 'var(--dim)', negative: 'var(--crit)' };
+    return `<div class="moodbar">${['positive', 'neutral', 'negative'].map(k => c[k] ? `<i style="flex:${c[k]};background:${col[k]}" title="${c[k]} ${k}"></i>` : '').join('')}</div>
+      <p class="note" style="margin:0 0 4px">${c.positive} positive · ${c.neutral} neutral · ${c.negative} negative</p>
+      ${s.slice(0, 12).map(m => `<div class="mention"><div class="h"><b>${esc(m.author)}</b>${m.authorFollowers != null ? `<span>${n(m.authorFollowers)} followers</span>` : ''}<span>${ago(m.ts)} ago</span><span class="sent" style="color:${col[m.s.label]}">${m.s.label}</span></div>${m.url && m.url !== '#' ? `<a href="${esc(m.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(m.text)}</a>` : esc(m.text)}</div>`).join('')}`;
+  }
+  function charts(d, P) {
+    if (!window.Chart) return;
+    const days = Math.min(d.days, 90), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const lab = [], E = [], I = [];
+    for (let i = days - 1; i >= 0; i--) { const a = t0.getTime() - i * 86400000, b = a + 86400000, ps = P.filter(p => p.ts >= a && p.ts < b); lab.push(new Date(a).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })); E.push(ps.reduce((x, p) => x + eng(p), 0)); I.push(ps.some(p => p.impressions != null) ? ps.reduce((x, p) => x + (p.impressions || 0), 0) : null); }
+    const hasImp = I.some(v => v != null);
+    if (chA) chA.destroy();
+    chA = new Chart($('#maChart'), { type: 'bar', data: { labels: lab, datasets: [{ type: 'bar', label: 'Engagements', data: E, backgroundColor: 'rgba(108,207,154,.75)', yAxisID: 'y' }].concat(hasImp ? [{ type: 'line', label: d.metric === 'views' ? 'Views' : 'Impressions', data: I, borderColor: '#f0b43c', backgroundColor: '#f0b43c', pointRadius: 0, tension: .3, yAxisID: 'y1', spanGaps: true }] : []) },
+      options: { animation: false, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { boxWidth: 10 } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: true, title: { display: true, text: 'Engagements' } }, ...(hasImp ? { y1: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: d.metric === 'views' ? 'Views' : 'Impressions' } } } : {}) } } });
+    const h = d.history || [];
+    if (chF) chF.destroy(); chF = null;
+    if (h.length > 1 && $('#maFol')) chF = new Chart($('#maFol'), { type: 'line', data: { labels: h.map(x => x.d.slice(5)), datasets: [{ label: 'Followers', data: h.map(x => x.f), borderColor: PCOL[d.platform] || '#6ccf9a', pointRadius: 0, tension: .3, fill: false }] }, options: { animation: false, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 5 } }, y: { ticks: { maxTicksLimit: 4 } } } } });
+  }
+  function render() {
+    const el = $('#maBody'); if (!el) return;
+    $('#maAccs').innerHTML = accs.map(a => `<button class="accchip" role="tab" data-acc="${esc(a.id)}" aria-selected="${a.id === sel}"><i style="background:${PCOL[a.platform] || '#999'}"></i>${esc(PLAB[a.platform] || a.platform)} ${esc(a.handle || '')}</button>`).join('');
+    $('#maRefresh').disabled = !sel || busy;
+    if (API.server && !Auth.state().signedIn) { el.innerHTML = '<div class="warnbox" style="margin-top:12px"><b>Admin only</b><br>Sign in, then connect your X and other accounts in the Accounts tab to see their analytics here. <button class="btn sm" data-signin="1">Sign in</button></div>'; $('#maMeta').textContent = ''; return; }
+    if (!accs.length) { el.innerHTML = `<div class="warnbox" style="margin-top:12px"><b>No accounts connected</b><br>Open <a href="#accounts">Accounts</a> and sign in to X (or Bluesky, Mastodon, YouTube, Reddit). Your followers, post reach, engagement and mentions then appear here.</div>`; return; }
+    if (busy && !data) { el.innerHTML = '<p class="empty">Fetching analytics…</p>'; return; }
+    if (err) { el.innerHTML = `<p class="error" style="margin-top:12px">${esc(err)}</p>`; return; }
+    if (!data) { el.innerHTML = ''; return; }
+    const d = data, P = (d.posts || []).filter(p => !p.reply || d.platform !== 'x' || true);
+    $('#maMeta').textContent = `${PLAB[d.platform] || d.platform}${d.simulated ? ' · SIMULATED' : ''} · updated ${new Date(d.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${d.cached ? ' (cached)' : ''}`;
+    el.innerHTML = `<div class="prof">${d.profile.avatar && API.server ? `<img src="${esc(d.profile.avatar)}" alt="">` : ''}<div class="t"><b>${esc(d.profile.name || '')}</b> <a href="${esc(d.profile.url || '#')}" target="_blank" rel="noopener" class="m" style="color:var(--dim)">${esc(d.profile.handle || '')} ↗</a>
+        <p>${d.stats.following != null ? n(d.stats.following) + ' following · ' : ''}${d.stats.posts != null ? n(d.stats.posts) + ' posts all-time' : ''}${d.stats.karma != null ? n(d.stats.karma) + ' karma' : ''}${d.stats.views != null ? ' · ' + n(d.stats.views) + ' channel views' : ''}${d.profile.bio ? ' · ' + esc(d.profile.bio) : ''}</p></div></div>
+      <div class="kpis">${kpis(d, P)}</div>
+      <div class="cols"><div><div class="label sub">Daily engagement${P.some(p => p.impressions != null) ? ' and reach' : ''}</div><div class="chartbox"><canvas id="maChart"></canvas></div></div>
+        <div><div class="label sub">Followers</div><div class="chartbox" style="height:110px">${(d.history || []).length > 1 ? '<canvas id="maFol"></canvas>' : '<p class="note">Follower growth builds up from today: Scavenge records the count each time it refreshes.</p>'}</div>
+          <div class="label sub" style="margin-top:10px">Best time to post</div>${heat(P)}</div></div>
+      <div class="label sub" style="margin-top:14px">Top posts</div><div class="tbl" id="maTop">${P.length ? top(P, d) : '<p class="empty">No posts in this period.</p>'}</div>
+      <div class="cols" style="margin-top:14px"><div><div class="label sub">Mentions</div>${mentions(d.mentions)}</div><div><div class="label sub">Hashtags</div><div class="tbl">${tags(P)}</div></div></div>
+      <p class="foot">${(d.warnings || []).map(esc).join(' ')} ${d.cost ? esc(d.cost.note) + ' ≈ $' + d.cost.usd.toFixed(3) + '.' : ''} ${d.simulated ? 'Simulated data on the test site.' : 'Cached for 15 minutes; Refresh fetches new numbers.'}</p>`;
+    charts(d, P);
+  }
+  function init() {
+    $('#maAccs').onclick = e => { const b = e.target.closest('[data-acc]'); if (!b) return; sel = b.dataset.acc; store.set('maSel', sel); data = null; load(); };
+    $('#maDays').onchange = () => load();
+    $('#maRefresh').onclick = () => load(true);
+    $('#maPanel').addEventListener('click', e => { const th = e.target.closest('th[data-sort]'); if (th && data) { sort = th.dataset.sort; $('#maTop').innerHTML = top(data.posts, data); } const si = e.target.closest('[data-signin]'); if (si) Auth.open(); });
+  }
+  return { init, load, render };
+})();
+
 // ============================================================ AIR TRAFFIC CONTROL LISTENING
 const ATC = (() => {
   let found = [], streams = [], playing = null;
@@ -2824,7 +2979,7 @@ const Auth = (() => {
         await refresh(); close(); toast({ kind: 'Admin', rule: 'Password changed', text: 'Other browsers were signed out.' });
       } else {
         const r = await API.authLogin($('#authUser').value, $('#authPw').value);
-        await refresh(); close(); Accounts.render(); Route.render(); ATC.loadStreams();
+        await refresh(); close(); Accounts.render(); Route.render(); ATC.loadStreams(); MyAcc.load();
         if (r && r.defaultPassword) setTimeout(open, 400);
         else toast({ kind: 'Admin', rule: 'Signed in', text: 'Admin access on this browser for 30 days.' });
       }
@@ -2940,7 +3095,7 @@ function route() {
   if (v === 'overview') renderOverview(true);
   if (v === 'feeds') Feed.reset();
   if (v === 'alerts') renderAlerts();
-  if (v === 'analytics') renderAnalytics(true);
+  if (v === 'analytics') { renderAnalytics(true); MyAcc.load(); }
   if (v === 'tv') TV.render();
   if (v === 'radio') Radio.show();
   if (v === 'flights') Flights.show();
@@ -2972,7 +3127,7 @@ setInterval(() => Radio.renderIncidents(), 20000);
   countryOptions($('#fCountry'), 'All countries');
   renderWatch(); Feed.init(); initAlerts(); initAnalytics(); TV.init(); Radio.init();
   if (!S.base) S.base = API.server ? 'streets' : 'vector';
-  MapView.init(); placeSide(); syncToolbar(); renderDetail(); Flights.init(); Accounts.init(); Auth.refresh(); ATC.init(); Conflict.load(); Weather.toggle(); setTimeout(() => Traffic.refresh(true), 1200);
+  MapView.init(); placeSide(); syncToolbar(); renderDetail(); Flights.init(); Accounts.init(); Auth.refresh(); ATC.init(); MyAcc.init(); Conflict.load(); Weather.toggle(); setTimeout(() => Traffic.refresh(true), 1200);
   window.addEventListener('hashchange', route); route();
   loop();
   $('#boot').classList.add('done'); setTimeout(() => $('#boot').remove(), 600);

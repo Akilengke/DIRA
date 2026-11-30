@@ -79,6 +79,20 @@ Respect each platform's terms of service and local privacy law when monitoring.
 - OAuth platforms need your own developer app; the Accounts tab shows the exact callback URL to register and takes the
   client ID and secret. Mastodon registers itself with your instance automatically.
 
+## Your account analytics
+
+Analytics tab → **Your accounts** (admin only). After you sign in to X (or Bluesky, Mastodon, YouTube, Reddit) in the
+Accounts tab, Scavenge pulls that account's own numbers through the platform's official API:
+
+- followers (with a daily history Scavenge records), posts, impressions/views, engagements and engagement rate;
+- daily engagement and reach chart, best time to post (day × hour heatmap in your local time);
+- top posts (sortable; X adds link clicks and profile visits for posts from the last 30 days), hashtag performance;
+- recent mentions with sentiment.
+
+X's API is pay-per-use: reading your own posts is the cheapest rate, so a refresh of ~100 posts and 25 mentions costs
+roughly $0.25. Results are cached for 15 minutes and the panel shows the estimated cost of each refresh. Facebook/Instagram
+and LinkedIn analytics are not available yet.
+
 ## Situational layers
 
 - **Incidents from news**: explosions, shootings, strikes, fires, floods, protests, crashes, kidnappings, outbreaks… are
@@ -151,7 +165,7 @@ provider's usage policy for heavy traffic.
 /api/brief?country= · /api/events?layers=quake,nature,news,weather · /api/rules · /api/alerts · /api/watch ·
 /api/sources · /api/satellite?date=YYYY-MM-DD · /api/stream (SSE) · /api/emergency · /api/radio/log ·
 /api/radio/stations?country=&q= · /api/radio/kiwi?lat=&lon=&hz= · /api/sdr/status · /api/sdr/audio · /api/intercom · /api/tx/status ·
-/api/flights?lamin=&lomin=&lamax=&lomax= · /api/traffic/incidents?lamin=&lomin=&lamax=&lomax= · /api/traffic/flow/{style}/{z}/{x}/{y}.png · POST /api/route {from, to} (admin) · /api/airports/find?q= · GET/POST/DELETE /api/streams · /api/streams/relay?id= (admin) · /api/flights/find?q= · /api/flights/route?callsign= · /api/airports/near?lat=&lon=`
+/api/flights?lamin=&lomin=&lamax=&lomax= · /api/traffic/incidents?lamin=&lomin=&lamax=&lomax= · /api/traffic/flow/{style}/{z}/{x}/{y}.png · POST /api/route {from, to} (admin) · /api/accounts/mine · /api/accounts/analytics?id=&days=&refresh=1 (admin) · /api/airports/find?q= · GET/POST/DELETE /api/streams · /api/streams/relay?id= (admin) · /api/flights/find?q= · /api/flights/route?callsign= · /api/airports/near?lat=&lon=`
 `POST /api/rules {name, terms[], platforms[], country, mood, match, delivery{inapp,browser,sound,webhook,ntfy}} ·
 POST /api/watch {terms[]} · DELETE /api/rules?id= · POST /api/sdr/tune {freqs[], mode, squelch} ·
 POST /api/sdr/stop · POST /api/intercom (JSON text or raw audio) · POST /api/tx (raw audio; X-Freq, X-Operator-Pin)`
