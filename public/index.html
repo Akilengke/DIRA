@@ -288,7 +288,9 @@ td.num { font-family: var(--f-mono); text-align: right; } th.num { text-align: r
 .bars { display: flex; flex-direction: column; gap: 8px; }
 .barrow { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 48px; gap: 10px; align-items: center; font-size: var(--s-2); }
 .barrow span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.barrow .track { height: 8px; background: var(--line); position: relative; }
+.barrow .track { display: none; }
+.barrow { grid-template-columns: minmax(0, 1fr) auto 48px !important; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.bars { gap: 0 !important; }
 .barrow .track b { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--ion), rgba(108,207,154,.4)); }
 .barrow .n { font: 500 var(--s-1) var(--f-mono); text-align: right; color: var(--dim); }
 .click { cursor: pointer; } .click:hover span:first-child, .trow:hover td { color: var(--ion); }
@@ -367,7 +369,7 @@ tr.on td { background: rgba(240,180,60,.12); }
 .radarbar input { width: 140px; accent-color: var(--ion); }
 .map .czone { cursor: pointer; vector-effect: non-scaling-stroke; stroke-width: 1.2; stroke-dasharray: 4 3; }
 .map .czone:hover { stroke-width: 2; }
-.map .clabel { font: 500 8px var(--f-body); letter-spacing: .09em; opacity: .85; stroke-width: 2.4px !important; text-transform: uppercase; paint-order: stroke; stroke: #05080a; stroke-width: 3px; pointer-events: none; }
+.map .clabel { font: 500 7.5px var(--f-body); letter-spacing: .02em; opacity: .9; stroke-width: 2.4px !important; text-transform: none; paint-order: stroke; stroke: #05080a; stroke-width: 3px; pointer-events: none; }
 .map .inc text { font: 700 9px var(--f-mono); paint-order: stroke; stroke: #05080a; stroke-width: 2.5px; pointer-events: none; }
 .map .jam { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; cursor: pointer; }
 .map .flow { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-width: 3; opacity: .85; pointer-events: none; }
@@ -1162,7 +1164,7 @@ function highlight(text, terms) {
   return h.replace(re, '<mark>$1</mark>');
 }
 const moodTag = p => `<span class="tag ${p.mood === 'positive' ? 'pos' : p.mood === 'negative' ? 'neg' : 'neu'}">${esc(p.mood)}</span>`;
-const meter = v => `<span class="meter" title="sentiment ${v}"><b style="left:${v < 0 ? 50 + v * 50 : 50}%;width:${Math.abs(v) * 50}%;background:${v < 0 ? 'var(--crit)' : 'var(--ok)'}"></b></span>`;
+const meter = v => `<span class="mono" title="sentiment (−1 to +1)" style="color:${v > 0.08 ? 'var(--ok)' : v < -0.08 ? 'var(--crit)' : 'var(--dim)'}">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}</span>`;
 const topicTags = p => (p.topics || []).slice(0, 3).map(t => TOPICS[t] ? `<span class="ttag" style="color:${TOPICS[t].color}">${esc(TOPICS[t].label)}</span>` : '').join(' ');
 const inTopic = (p, t) => !t || (p.topics || []).includes(t);
 
@@ -1909,7 +1911,6 @@ function topicTiles(el, posts, active, onPick, win) {
   const total = Math.max(1, posts.length);
   el.innerHTML = tb.map(t => `<button class="tile" data-t="${t.key}" aria-pressed="${active === t.key}" style="--c:${TOPICS[t.key].color}">
     <span class="tn">${esc(t.label)}</span><span class="tv">${fmt(t.count)}<small>${Math.round(t.count / total * 100)}%</small></span>
-    <span class="bar"><b style="width:${t.count / Math.max(1, tb[0].count) * 100}%"></b></span>
     <span class="ts"><span>${t.prev ? (t.velocity >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(t.velocity * 100)) + '%' : t.cur ? 'NEW' : '—'}</span><span>${meter(t.sentiment)}</span></span></button>`).join('');
   el.onclick = e => { const b = e.target.closest('.tile'); if (b) onPick(b.dataset.t); };
 }
@@ -1918,7 +1919,7 @@ function renderOverview(force) {
   if (!force && Date.now() - ovLast < 2500) return; ovLast = Date.now();
   topicTiles($('#ovTopics'), S.posts.filter(p => Date.now() - p.ts < 3600000), '', k => { S.an.topic = k; location.hash = 'analytics'; });
   const tr = C.trends(S.posts, { windowMin: 30, limit: 8 });
-  $('#ovTrends').innerHTML = tr.map(t => `<div class="barrow click" data-term="${esc(t.term)}"><span>${esc(t.term)}</span><span class="track"><b style="width:${t.count / tr[0].count * 100}%"></b></span><span class="n">${t.count}</span></div>`).join('') || '<p class="empty">Gathering signal…</p>';
+  $('#ovTrends').innerHTML = tr.map((t, i) => `<div class="barrow click" data-term="${esc(t.term)}"><span><span class="mono" style="color:var(--dim);margin-right:10px">${String(i + 1).padStart(2, '0')}</span>${esc(t.term)}</span><span class="mono" style="color:${t.velocity < 0 ? 'var(--dim)' : 'var(--ok)'}">${t.previous ? (t.velocity >= 0 ? '▲' : '▼') + Math.abs(Math.round(t.velocity * 100)) + '%' : 'NEW'}</span><span class="n">${t.count}</span></div>`).join('') || '<p class="empty">Gathering signal…</p>';
   $('#ovTrends').onclick = e => { const b = e.target.closest('[data-term]'); if (b) select({ kind: 'trend', term: b.dataset.term }); };
   $('#ovAlerts').innerHTML = alertRows(S.alerts.slice(0, 8));
 }
@@ -2051,7 +2052,7 @@ function renderAnalytics(force) {
   const maxV = Math.max(1, ...tr.map(t => Math.abs(t.velocity)));
   $('#trCount').textContent = tr.length + ' topics';
   $('#trBody').innerHTML = tr.map((t, i) => `<tr class="trow" data-term="${esc(t.term)}" title="Inspect ${esc(t.term)}"><td class="mono" style="color:var(--dim)">${String(i + 1).padStart(2, '0')}</td><td style="color:${i < 3 ? 'var(--ion)' : 'var(--fg)'};font-weight:${i < 3 ? 600 : 400}">${esc(t.term)}</td><td class="num">${t.count}</td>
-    <td class="mono" style="white-space:nowrap"><span class="vel ${t.velocity < 0 ? 'dn' : ''}" style="width:${Math.max(2, Math.abs(t.velocity) / maxV * 50)}px"></span>${t.previous ? (t.velocity >= 0 ? '▲' : '▼') + Math.abs(Math.round(t.velocity * 100)) + '%' : 'NEW'}</td>
+    <td class="mono" style="white-space:nowrap">${t.previous ? (t.velocity >= 0 ? '▲' : '▼') + Math.abs(Math.round(t.velocity * 100)) + '%' : 'NEW'}</td>
     <td>${meter(t.sentiment)}</td><td class="num">${t.platforms.length}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Not enough signal in this window yet.</td></tr>';
   const geoKey = c ? 'city' : 'country';
   $('#geoTitle').textContent = c ? `Cities in ${c}` : 'Countries';
@@ -2608,8 +2609,7 @@ const MyAcc = (() => {
         <p>${d.stats.following != null ? n(d.stats.following) + ' following · ' : ''}${d.stats.posts != null ? n(d.stats.posts) + ' posts all-time' : ''}${d.stats.karma != null ? n(d.stats.karma) + ' karma' : ''}${d.stats.views != null ? ' · ' + n(d.stats.views) + ' channel views' : ''}${d.profile.bio ? ' · ' + esc(d.profile.bio) : ''}</p></div></div>
       <div class="kpis">${kpis(d, P)}</div>
       <div class="cols"><div><div class="label sub">Daily engagement${P.some(p => p.impressions != null) ? ' and reach' : ''}</div><div class="chartbox"><canvas id="maChart"></canvas></div></div>
-        <div><div class="label sub">Followers</div><div class="chartbox" style="height:110px">${(d.history || []).length > 1 ? '<canvas id="maFol"></canvas>' : '<p class="note">Follower growth builds up from today: Scavenge records the count each time it refreshes.</p>'}</div>
-          <div class="label sub" style="margin-top:10px">Best time to post</div>${heat(P)}</div></div>
+        <div><div class="label sub">Best time to post</div>${heat(P)}</div></div>
       <div class="label sub" style="margin-top:14px">Top posts</div><div class="tbl" id="maTop">${P.length ? top(P, d) : '<p class="empty">No posts in this period.</p>'}</div>
       <div class="cols" style="margin-top:14px"><div><div class="label sub">Mentions</div>${mentions(d.mentions)}</div><div><div class="label sub">Hashtags</div><div class="tbl">${tags(P)}</div></div></div>
       <p class="foot">${(d.warnings || []).map(esc).join(' ')} ${d.cost ? esc(d.cost.note) + ' ≈ $' + d.cost.usd.toFixed(3) + '.' : ''} ${d.simulated ? 'Simulated data on the test site.' : 'Cached for 15 minutes; Refresh fetches new numbers.'}</p>`;
