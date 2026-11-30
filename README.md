@@ -144,10 +144,12 @@ fetches up to four alternatives and ranks them:
 
 ## Map styles
 
-The map uses Web Mercator and can switch between the Scavenge vector map, OpenStreetMap streets, CARTO night streets,
-Esri satellite imagery (with or without labels), NASA's daily MODIS satellite mosaic, and a locally rendered Earth.
-Tiles stream from those providers to the viewer's browser with their attribution shown on the map; respect each
-provider's usage policy for heavy traffic.
+The default map is **Tactical**: Esri's dark canvas tinted green, with an adaptive latitude/longitude grid, scale bar,
+north arrow, centre reticle and a cursor readout in degrees-minutes-seconds and **MGRS**. Other base maps: satellite
+night-vision (Esri imagery, green-tinted, with boundaries and places), satellite with labels, OpenStreetMap streets,
+Esri dark gray, NASA's daily MODIS mosaic, and an offline tactical vector map. Tiles stream from those providers to the
+viewer's browser with their attribution shown on the map; respect each provider's usage policy for heavy traffic.
+(CARTO basemaps now require an API key, so Scavenge no longer uses them.)
 
 ## How the analysis works
 

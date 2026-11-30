@@ -12,10 +12,10 @@
    amber for attention and red for threats; no glow, no decoration. Single committed dark theme. */
 :root {
   color-scheme: dark;
-  --void: #080a0b; --hull: #0e1214; --hull-2: #12171a; --line: #1f272a; --line-2: #2d393d;
-  --fg: #d9dfdb; --dim: #84918c; --ion: #6ccf9a; --ion-soft: rgba(108, 207, 154, .11);
+  --void: #060807; --hull: #0b0f0d; --hull-2: #0f1411; --line: #1b241f; --line-2: #2a3830;
+  --fg: #d5ddd6; --dim: #7d8c82; --ion: #7fd99a; --ion-soft: rgba(127, 217, 154, .10);
   --plasma: #f0b43c; --crit: #ff5a4f; --ok: #8fd16a;
-  --land: #171d20; --land-line: #2e3b3f; --night: rgba(0, 0, 0, .38);
+  --land: #17221c; --land-line: #3a5745; --ocean: #050908; --night: rgba(0, 0, 0, .34);
   --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
   --f-body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -67,7 +67,7 @@ mark { background: rgba(240,180,60,.22); color: var(--plasma); padding: 0 2px; }
 .chip button:hover { color: var(--crit); }
 
 .deck { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.map { position: relative; height: var(--mapH); min-height: 260px; background: #0b0f11; border: 1px solid var(--line); overflow: hidden; cursor: grab; touch-action: none; }
+.map { position: relative; height: var(--mapH); min-height: 260px; background: var(--ocean); border: 1px solid var(--line); overflow: hidden; cursor: grab; touch-action: none; }
 .map:active { cursor: grabbing; }
 .map svg { width: 100%; height: 100%; display: block; }
 .map .country { fill: var(--land); stroke: var(--land-line); stroke-width: .6; vector-effect: non-scaling-stroke; transition: fill .6s; }
@@ -76,7 +76,26 @@ mark { background: rgba(240,180,60,.22); color: var(--plasma); padding: 0 2px; }
 .map.sat-on .country { fill: transparent !important; stroke: rgba(150,230,255,.35); }
 .map.sat-on .country:hover { fill: rgba(108,207,154,.12) !important; }
 .map.sat-on .country.sel { fill: rgba(240,180,60,.14) !important; }
-.map .grat { fill: none; stroke: rgba(108,207,154,.07); stroke-width: .5; vector-effect: non-scaling-stroke; }
+.map .grat { display: none; }
+/* tactical overlay: adaptive lat/lon grid, edge labels, reticle, scale bar, north arrow */
+.map .gridl { stroke: rgba(127,217,154,.13); stroke-width: 1; shape-rendering: crispEdges; }
+.map .gridl.major { stroke: rgba(127,217,154,.24); }
+.map .gridt { font: 500 9px var(--f-mono); fill: rgba(150,225,170,.78); paint-order: stroke; stroke: rgba(4,8,6,.9); stroke-width: 3px; letter-spacing: .04em; }
+.map.tiles-on .gridl { stroke: rgba(127,217,154,.18); }
+.reticle { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; z-index: 2; opacity: .5; }
+.reticle::before, .reticle::after { content: ""; position: absolute; background: var(--ion); }
+.reticle::before { left: 0; right: 0; top: 16.5px; height: 1px; box-shadow: none; clip-path: polygon(0 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 100% 0, 100% 100%, 0 100%); }
+.reticle::after { top: 0; bottom: 0; left: 16.5px; width: 1px; clip-path: polygon(0 0, 100% 0, 100% 38%, 0 38%, 0 62%, 100% 62%, 100% 100%, 0 100%); }
+.scalebar { position: absolute; left: 86px; bottom: 10px; z-index: 3; pointer-events: none; font: 500 10px var(--f-mono); color: var(--fg); text-shadow: 0 1px 2px #000; }
+.scalebar i { display: block; height: 6px; margin-top: 3px; border: 1px solid var(--fg); border-top: 0; background: repeating-linear-gradient(90deg, rgba(213,221,214,.85) 0 50%, transparent 50% 100%); background-size: 50% 100%; }
+.northa { position: absolute; left: 52px; bottom: 34px; z-index: 3; width: 26px; height: 38px; pointer-events: none; color: var(--fg); text-align: center; font: 700 10px var(--f-display); letter-spacing: .1em; }
+.northa svg { width: 16px; height: 22px; display: block; margin: 0 auto 1px; }
+@media (max-width: 700px) { .northa, .hud.br, .reticle { display: none; } .scalebar { left: 50px; } }
+/* base map treatments */
+.map .tiles .tac-base { filter: sepia(.75) hue-rotate(68deg) saturate(1.6) brightness(1.05) contrast(1.1); }
+.map .tiles .tac-lbl { filter: sepia(1) hue-rotate(60deg) saturate(1.3) brightness(1.05); opacity: .85; }
+.map .tiles .nvg { filter: grayscale(1) sepia(1) hue-rotate(58deg) saturate(2.1) brightness(.78) contrast(1.25); }
+.map .tiles .nvg-lbl { opacity: .8; }
 .map .night { fill: var(--night); pointer-events: none; }
 .map .wx text, .map .tvp text { font: 500 7px var(--f-mono); paint-order: stroke; stroke: #02060c; stroke-width: 2.2px; pointer-events: none; }
 .map .pt { cursor: pointer; }
@@ -87,11 +106,11 @@ mark { background: rgba(240,180,60,.22); color: var(--plasma); padding: 0 2px; }
 .ping { fill: none; stroke-width: .6; animation: ping 1.4s ease-out forwards; transform-box: fill-box; transform-origin: center; pointer-events: none; }
 @keyframes ping { from { transform: scale(1); opacity: 1; } to { transform: scale(7); opacity: 0; } }
 .hud { position: absolute; pointer-events: none; font: 500 11px/1.4 var(--f-mono); color: var(--ion); text-shadow: 0 1px 2px #000; }
-.hud.tl { top: 48px; left: 12px; } .hud.br { bottom: 30px; right: 12px; text-align: right; color: var(--dim); text-shadow: none; }
+.hud.tl { top: 48px; left: 12px; } .hud.br { bottom: 10px; right: 46px; text-align: right; color: var(--fg); text-shadow: 0 1px 2px #000; background: rgba(5,9,8,.78); padding: 2px 8px; border: 1px solid var(--line-2); }
 .toolbar { position: absolute; top: 8px; left: 8px; display: flex; flex-wrap: wrap; gap: 4px; z-index: 3; max-width: calc(100% - 200px); }
-.tb { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); background: rgba(10,13,15,.9); padding: 6px 10px; cursor: pointer; font: 600 11px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--fg); }
+.tb { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); background: #0a0e0c; padding: 6px 10px; cursor: pointer; font: 600 11px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--fg); }
 .tb:hover { border-color: var(--ion); color: var(--ion); }
-.tb[aria-pressed="true"] { border-color: var(--ion); color: var(--ion); background: rgba(10,40,55,.9); box-shadow: inset 0 0 12px rgba(108,207,154,.25); }
+.tb[aria-pressed="true"] { border-color: var(--ion); color: #06130b; background: var(--ion); box-shadow: none; }
 .tb svg { width: 13px; height: 13px; }
 .layers { position: absolute; top: 8px; right: 8px; z-index: 3; background: rgba(3,8,16,.86); border: 1px solid var(--line-2); backdrop-filter: blur(6px); max-height: calc(100% - 16px); overflow: auto; width: 214px; }
 .layers > button { width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; cursor: pointer; display: flex; justify-content: space-between; }
@@ -104,7 +123,7 @@ mark { background: rgba(240,180,60,.22); color: var(--plasma); padding: 0 2px; }
 .layers .sub { margin: 6px 0 2px; }
 .zoomctl { position: absolute; left: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
 .zoomctl .tb { width: 30px; height: 30px; padding: 0; justify-content: center; font-size: 15px; }
-.legend { position: absolute; left: 48px; bottom: 8px; right: 260px; display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 10px var(--f-mono); color: var(--dim); pointer-events: none; }
+.legend { display: none !important; position: absolute; left: 48px; bottom: 8px; right: 260px; display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 10px var(--f-mono); color: var(--dim); pointer-events: none; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; text-shadow: 0 0 4px #000; }
 .legend i { width: 7px; height: 7px; border-radius: 50%; }
 .tip { position: absolute; pointer-events: none; z-index: 5; max-width: 280px; background: rgba(3,8,16,.95); border: 1px solid var(--ion); padding: 8px 10px; font: 400 var(--s-1)/1.45 var(--f-body); box-shadow: 0 0 20px rgba(108,207,154,.2); }
@@ -156,6 +175,11 @@ main { padding-block: 14px 56px; }
 @media (max-width: 560px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .panel { position: relative; background: var(--hull); border: 1px solid var(--line); padding: 14px 16px; min-width: 0; }
+.panel::after, .map::after { content: ""; position: absolute; inset: -1px; pointer-events: none; z-index: 4;
+  background: linear-gradient(var(--ion), var(--ion)) top left / 12px 2px no-repeat, linear-gradient(var(--ion), var(--ion)) top left / 2px 12px no-repeat,
+    linear-gradient(var(--ion), var(--ion)) bottom right / 12px 2px no-repeat, linear-gradient(var(--ion), var(--ion)) bottom right / 2px 12px no-repeat; opacity: .55; }
+.view { counter-reset: pnl; }
+.view .panel > header h2::before { counter-increment: pnl; content: counter(pnl, decimal-leading-zero) " //"; width: auto; height: auto; background: none; color: var(--ion); opacity: .75; font: 500 .8rem var(--f-mono); letter-spacing: 0; margin-right: 8px; vertical-align: 0; }
 .panel > header, .spane > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -14px -16px 12px; padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--hull-2); flex-wrap: wrap; }
 .spane > header { margin: -12px -14px 12px; padding: 9px 14px; }
 h2 { margin: 0; font: 600 .95rem/1.2 var(--f-display); letter-spacing: .14em; text-transform: uppercase; text-wrap: balance; }
@@ -239,6 +263,7 @@ h2::before { content: ""; display: inline-block; width: 7px; height: 7px; backgr
 /* analytics */
 .an-top { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .an-mid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); }
+.an-mid.an-two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 @media (max-width: 1100px) { .an-top, .an-mid { grid-template-columns: minmax(0, 1fr); } }
 .brief p { font: 400 var(--s-4)/1.6 var(--f-body); margin: 0; max-width: 70ch; }
 .brief .eng { font: 500 11px var(--f-mono); color: var(--dim); margin-top: 12px; }
@@ -342,7 +367,7 @@ tr.on td { background: rgba(240,180,60,.12); }
 .radarbar input { width: 140px; accent-color: var(--ion); }
 .map .czone { cursor: pointer; vector-effect: non-scaling-stroke; stroke-width: 1.2; stroke-dasharray: 4 3; }
 .map .czone:hover { stroke-width: 2; }
-.map .clabel { font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; paint-order: stroke; stroke: #05080a; stroke-width: 3px; pointer-events: none; }
+.map .clabel { font: 500 8px var(--f-body); letter-spacing: .09em; opacity: .85; stroke-width: 2.4px !important; text-transform: uppercase; paint-order: stroke; stroke: #05080a; stroke-width: 3px; pointer-events: none; }
 .map .inc text { font: 700 9px var(--f-mono); paint-order: stroke; stroke: #05080a; stroke-width: 2.5px; pointer-events: none; }
 .map .jam { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; cursor: pointer; }
 .map .flow { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-width: 3; opacity: .85; pointer-events: none; }
@@ -416,6 +441,27 @@ tr.on td { background: rgba(240,180,60,.12); }
 .ma .mention .h b { color: var(--fg); }
 .ma .sent { font: 700 9px var(--f-display); letter-spacing: .12em; text-transform: uppercase; padding: 1px 5px; border: 1px solid currentColor; }
 .ma .foot { margin-top: 12px; font: 400 11px var(--f-mono); color: var(--dim); }
+.astate { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; padding: 4px 10px; border-left: 3px solid var(--ok); background: var(--hull); }
+.astate span { font: 600 9px var(--f-display); letter-spacing: .22em; text-transform: uppercase; color: var(--dim); }
+.astate b { font: 700 .95rem/1 var(--f-display); letter-spacing: .18em; color: var(--ok); }
+.astate.elevated { border-color: var(--plasma); } .astate.elevated b { color: var(--plasma); }
+.astate.high, .astate.severe { border-color: var(--crit); } .astate.high b, .astate.severe b { color: var(--crit); }
+.astate.severe b { animation: blink 1.2s steps(2) infinite; }
+.astate + .clock { margin-left: 0; }
+@media (max-width: 700px) { .astate { display: none; } }
+.gp { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px 32px; }
+#side .stabs { max-width: none; }
+#side .stabs button.tg { flex: 0 0 auto; padding: 10px 14px; margin-left: auto; color: var(--dim); }
+#side.collapsed .spane { display: none !important; }
+#side.collapsed { max-height: none; }
+.sitrep { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; }
+.sitrep h3 { margin: 0 0 6px; font: 600 10px var(--f-display); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); display: flex; justify-content: space-between; }
+.sitrep h3 b { color: var(--fg); font-family: var(--f-mono); letter-spacing: 0; }
+.srow { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 9px; align-items: start; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 0; cursor: pointer; color: inherit; font-size: var(--s-2); line-height: 1.35; }
+.srow:hover { background: var(--ion-soft); }
+.srow i { width: 8px; height: 8px; margin-top: 5px; }
+.srow small { display: block; color: var(--dim); font: 400 11px var(--f-mono); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srow .t { font: 500 11px var(--f-mono); color: var(--dim); white-space: nowrap; }
 /* sos ticker */
 .sos { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 7px 12px; border: 1px solid var(--crit); background: rgba(255,90,79,.1); border-left: 4px solid var(--crit); font-size: var(--s-2); min-width: 0; }
 .sos[hidden] { display: none; }
@@ -511,6 +557,7 @@ tr.on td { background: rgba(240,180,60,.12); }
         <span id="watchChips" class="row"></span>
         <form id="watchForm"><input id="watchInput" placeholder="+ add a word, #hashtag or phrase" aria-label="Add watch term" autocomplete="off"></form>
       </div>
+      <div class="astate" id="astate" title="Overall alert state from active emergencies"><span>Alert state</span><b>NORMAL</b></div>
       <div class="clock" id="clock"></div>
       <button class="authbtn" id="authBtn" type="button">Sign in</button>
     </header>
@@ -529,7 +576,7 @@ tr.on td { background: rgba(240,180,60,.12); }
           <button class="tb" id="tbPin" aria-pressed="true" title="Keep the map docked at the top while you scroll"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 2h4l-1 5 3 2H4l3-2zM8 9v6"/></svg><span class="t">Pinned</span></button>
         </div>
         <div class="hud tl" id="hudTL">ORBITAL VIEW · EQUIRECTANGULAR</div>
-        <div class="hud br" id="hudBR">LAT —  LON —</div>
+        <div class="hud br" id="hudBR">MGRS — · move over the map</div>
         <div class="hud fl" id="hudFl"></div>
         <div class="hud tr" id="hudTr"></div>
         <div class="attrib" id="attrib"></div>
@@ -537,6 +584,9 @@ tr.on td { background: rgba(240,180,60,.12); }
         <div class="zoomctl"><button class="tb" id="zin" aria-label="Zoom in">+</button><button class="tb" id="zout" aria-label="Zoom out">−</button><button class="tb" id="zreset" aria-label="Reset view">⌖</button><button class="tb" id="zfull" aria-label="Full screen map" title="Full screen (F)">⛶</button></div>
         <div class="radarbar" id="radarBar" hidden><button class="tb" id="radarPlay" aria-label="Play radar loop">▶</button><input type="range" id="radarSlider" min="0" max="0" value="0" aria-label="Radar time"><span id="radarTime"></span></div>
         <div class="legend" id="legend"></div>
+        <div class="reticle" aria-hidden="true"></div>
+        <div class="scalebar" id="scalebar" aria-hidden="true"><span id="scaleT"></span><i id="scaleI"></i></div>
+        <div class="northa" aria-hidden="true"><svg viewBox="0 0 16 22"><path d="M8 0l6 20-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 0v16l-6 4z" fill="currentColor"/></svg>N</div>
         <div class="tip" id="tip" hidden></div>
         <div class="fscard" id="fsCard" hidden><div class="bar"><span>Selected</span><button class="btn sm" id="fsCardX" aria-label="Close">×</button></div></div>
       </div>
@@ -546,6 +596,7 @@ tr.on td { background: rgba(240,180,60,.12); }
           <button role="tab" data-p="posts" aria-selected="false">Posts</button>
           <button role="tab" data-p="events" aria-selected="false">Events</button>
           <button role="tab" data-p="route" aria-selected="false">Route</button>
+          <button class="tg" id="sideTg" aria-expanded="true" title="Show or hide this panel">Hide ▴</button>
         </div>
         <div class="spane detail" id="p-inspect"></div>
         <div class="spane" id="p-posts" hidden></div>
@@ -642,18 +693,16 @@ tr.on td { background: rgba(240,180,60,.12); }
       <div class="field"><span class="label">Topic focus</span><div class="topics" id="aTopics"></div></div>
     </div>
     <div class="panel"><header><h2>Topics of interest</h2><span class="label">volume · momentum · tone</span></header><div class="tiles" id="aTiles"></div></div>
-    <div class="grid an-top">
+    <div class="grid an-top" style="grid-template-columns:minmax(0,1fr)">
       <div class="panel brief"><header><h2>AI situation briefing</h2><button class="btn sm" id="aBrief">Regenerate</button></header><p id="briefText"></p><div class="eng" id="briefEng"></div></div>
-      <div class="panel"><header><h2>Signal volume by platform</h2><span class="label">posts / minute</span></header><div class="chartbox"><canvas id="cTime"></canvas></div></div>
     </div>
     <div class="grid an-mid">
       <div class="panel"><header><h2>Trending now</h2><span class="label" id="trCount"></span></header><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Topic</th><th class="num">Mentions</th><th>Momentum</th><th>Tone</th><th class="num">Platforms</th></tr></thead><tbody id="trBody"></tbody></table></div></div>
-      <div class="panel"><header><h2>Sentiment</h2></header><div class="chartbox" style="height:200px"><canvas id="cMood"></canvas></div><div class="bars" id="moodPlat" style="margin-top:14px"></div></div>
+      <div class="panel"><header><h2>Sentiment</h2></header><div id="moodSplit"></div><div class="bars" id="moodPlat" style="margin-top:14px"></div></div>
       <div class="panel"><header><h2 id="geoTitle">Countries</h2></header><div class="bars" id="geoBars"></div></div>
     </div>
-    <div class="grid an-mid">
+    <div class="grid an-mid an-two">
       <div class="panel"><header><h2>City hotspots</h2></header><div class="tbl-wrap"><table><thead><tr><th>City</th><th>Country</th><th class="num">Posts</th><th>Tone</th><th>Top topic</th></tr></thead><tbody id="cityBody"></tbody></table></div></div>
-      <div class="panel"><header><h2>Platform share</h2></header><div class="bars" id="platBars"></div></div>
       <div class="panel"><header><h2>Earth conditions</h2></header><div id="earthSum" class="detail"></div></div>
     </div>
   </section>
@@ -928,8 +977,8 @@ const DEFAULT_TV = [
 const S = {
   mode: 'sim', posts: [], events: { quake: [], nature: [], news: [], weather: [] }, rules: [], alerts: store.get('alerts', []), watch: [],
   arrivals: [], spark: new Array(30).fill(0), seenAlerts: 0,
-  layers: Object.assign({ traffic: true, incidents: true, conflict: true, radar: false, flights: true, emergency: true, posts: true, heat: true, quake: true, nature: true, news: false, weather: true, night: true, tv: true, sat: false, clouds: true }, store.get('layers', {})),
-  base: store.get('base', null), lens: '', size: store.get('mapSize', 'M'), pinned: store.get('pinned', true),
+  layers: Object.assign({ traffic: true, incidents: true, conflict: true, radar: false, flights: true, emergency: true, posts: false, heat: false, quake: true, nature: true, news: false, weather: false, night: true, tv: false, sat: false, clouds: false }, store.get('layers2', {})),
+  base: store.get('base2', null), lens: '', size: store.get('mapSize', 'M'), pinned: store.get('pinned', true),
   sel: null, sideTab: 'inspect', view: 'overview',
   feed: { plats: new Set(), mood: 'any', country: '', q: '', topic: '', paused: false },
   an: { country: '', win: 30, topic: '' }, logTopic: '',
@@ -1149,10 +1198,11 @@ function renderKPIs() {
   const al = S.alerts.filter(a => now - a.ts < 86400000).length;
   const top = C.trends(S.posts, { windowMin: 30, limit: 1 })[0];
   const emg = S.events.emergency || [], emgCrit = emg.filter(e => e.severity === 'critical').length, emgWarn = emg.filter(e => e.severity === 'warning').length;
+  { const lv = emgCrit >= 3 ? 'severe' : emgCrit ? 'high' : emgWarn ? 'elevated' : 'normal', el = $('#astate'); if (el) { el.className = 'astate ' + lv; el.querySelector('b').textContent = lv.toUpperCase(); el.title = `${emgCrit} critical and ${emgWarn} warning-level emergencies active`; } }
   const max = Math.max(1, ...S.spark);
   const spark = `<svg class="spark" viewBox="0 0 120 22" preserveAspectRatio="none"><path d="M0 22 ${S.spark.map((v, i) => `L${i * 120 / 29} ${21 - v / max * 19}`).join(' ')} L120 22Z" fill="rgba(108,207,154,.15)"/><path d="${S.spark.map((v, i) => `${i ? 'L' : 'M'}${i * 120 / 29} ${21 - v / max * 19}`).join(' ')}" fill="none" stroke="#6ccf9a" stroke-width="1.2"/><circle cx="120" cy="${21 - S.spark[29] / max * 19}" r="2" fill="#6ccf9a"/></svg>`;
   $('#kpis').innerHTML = [
-    ['Signals / min', fmt(S.arrivals.length), '', spark], ['Emergencies', fmt(emgCrit + emgWarn), `<small>${emgCrit} critical</small>`, '', emgCrit ? 'neg' : emgWarn ? 'warn' : ''],
+    ['Signals / min', fmt(S.arrivals.length), ''], ['Emergencies', fmt(emgCrit + emgWarn), `<small>${emgCrit} critical</small>`, '', emgCrit ? 'neg' : emgWarn ? 'warn' : ''],
     ['Global mood', (avg >= 0 ? '+' : '') + avg.toFixed(2), '', '', avg > 0.08 ? 'pos' : avg < -0.08 ? 'neg' : ''],
     ['Alerts · 24h', fmt(al), '', '', al ? 'warn' : ''], ['Quakes M4.5+', q, '<small>24h</small>', '', q ? 'warn' : ''],
     ['Top trend', top ? esc(top.term) : '—', '']
@@ -1224,26 +1274,50 @@ const SatRender = (() => {
 // Base maps. Tile maps stream from free public tile servers (attribution shown on the map); "rendered" is drawn locally.
 const yesterday = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 const BASEMAPS = {
-  vector: { label: 'Scavenge (vector)', short: 'Map' },
+  tactical: { label: 'Tactical (dark)', short: 'Map', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], cls: ['tac-base', 'tac-lbl'], max: 16, attrib: 'Esri, HERE, Garmin, © OpenStreetMap contributors' },
+  nvg: { label: 'Satellite night-vision (Esri)', short: 'Satellite', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], cls: ['nvg', 'nvg-lbl'], max: 19, attrib: 'Imagery © Esri, Maxar, Earthstar Geographics' },
+  vector: { label: 'Tactical vector (offline)', short: 'Map' },
   streets: { label: 'Streets (OpenStreetMap)', short: 'Streets', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], max: 19, attrib: '© OpenStreetMap contributors' },
-  night: { label: 'Night streets (CARTO)', short: 'Streets', tiles: ['https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'], max: 20, attrib: '© OpenStreetMap contributors © CARTO' },
+  night: { label: 'Dark gray (Esri)', short: 'Streets', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], max: 16, attrib: 'Esri, HERE, Garmin, © OpenStreetMap contributors' },
   hybrid: { label: 'Satellite + labels (Esri)', short: 'Satellite', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], max: 19, attrib: 'Imagery & labels © Esri, Maxar, Earthstar Geographics' },
   satellite: { label: 'Satellite (Esri)', short: 'Satellite', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], max: 19, attrib: 'Imagery © Esri, Maxar, Earthstar Geographics' },
   nasa: { label: 'NASA daily satellite (MODIS)', short: 'Satellite', tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg'], max: 9, attrib: 'NASA GIBS · MODIS Terra, ' + yesterday() },
   rendered: { label: 'Rendered Earth (works offline)', short: 'Satellite', rendered: true, attrib: 'Rendered locally · not real imagery' }
 };
+// ---- coordinates: degrees-minutes-seconds and MGRS (WGS84, UTM zones incl. Norway/Svalbard exceptions)
+function dms(v, h) { const a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60), s = ((a - d) * 60 - m) * 60; return `${String(d).padStart(h === 'EW' ? 3 : 2, '0')}°${String(m).padStart(2, '0')}'${s.toFixed(1).padStart(4, '0')}"${h[v >= 0 ? 0 : 1]}`; }
+function mgrs(lat, lon) {
+  if (lat < -80 || lat > 84) return 'MGRS —';
+  let zone = Math.floor((lon + 180) / 6) + 1;
+  if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) zone = 32;
+  if (lat >= 72) { if (lon >= 0 && lon < 9) zone = 31; else if (lon >= 9 && lon < 21) zone = 33; else if (lon >= 21 && lon < 33) zone = 35; else if (lon >= 33 && lon < 42) zone = 37; }
+  const a = 6378137, f = 1 / 298.257223563, e2 = f * (2 - f), ep2 = e2 / (1 - e2), k0 = 0.9996, R = Math.PI / 180;
+  const φ = lat * R, λ = lon * R, λ0 = ((zone - 1) * 6 - 180 + 3) * R;
+  const N = a / Math.sqrt(1 - e2 * Math.sin(φ) ** 2), T = Math.tan(φ) ** 2, Cc = ep2 * Math.cos(φ) ** 2, A = Math.cos(φ) * (λ - λ0);
+  const M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * φ - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * φ) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * φ) - (35 * e2 ** 3 / 3072) * Math.sin(6 * φ));
+  const E = k0 * N * (A + (1 - T + Cc) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * Cc - 58 * ep2) * A ** 5 / 120) + 500000;
+  let Nn = k0 * (M + N * Math.tan(φ) * (A * A / 2 + (5 - T + 9 * Cc + 4 * Cc * Cc) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * Cc - 330 * ep2) * A ** 6 / 720));
+  if (lat < 0) Nn += 10000000;
+  const band = 'CDEFGHJKLMNPQRSTUVWXX'[Math.min(20, Math.floor((lat + 80) / 8))];
+  const set = ((zone - 1) % 6) + 1, colL = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'][(set - 1) % 3], rowL = 'ABCDEFGHJKLMNPQRSTUV';
+  const col = colL[Math.floor(E / 100000) - 1], row = rowL[(Math.floor(Nn / 100000) + (set % 2 === 0 ? 5 : 0)) % 20];
+  const e5 = String(Math.floor(E % 100000)).padStart(5, '0'), n5 = String(Math.floor(Nn % 100000)).padStart(5, '0');
+  return `${zone}${band} ${col}${row} ${e5} ${n5}`;
+}
+window.mgrs = mgrs;
 const PLANE = 'M0 -5 L1 -1.5 L5 0.5 L5 1.4 L1 0.6 L0.8 3.6 L2 4.6 L2 5.2 L0 4.6 L-2 5.2 L-2 4.6 L-0.8 3.6 L-1 0.6 L-5 1.4 L-5 0.5 L-1 -1.5 Z';
 const altColor = a => a == null ? '#9aa8b8' : a <= 0 ? '#8a94a3' : d3.interpolateRgbBasis(['#3ff2a4', '#6ccf9a', '#7d9bff', '#d18cff'])(Math.min(1, a / 40000));
 
 // ============================================================ MAP
 const MapView = window.MapView = (() => {
   const W = 1000, WORLD = 1000; let H = 500;   // viewBox follows the container's shape; the Mercator world is a 1000×1000 square
-  let gRoute, gTrafTiles, gTraf, gRadar, gConf, gInc, radar = null, svg, g, gTiles, proj, path, zoom, k = 1, tz = 0, gEmg, gFl, gTrail, countries = [], gCountries, gPosts, gQuake, gNature, gNews, gWx, gNight, gPing, gTV, img, gClouds, ready = false, tileErrs = 0, moveCb = null, moveT = null;
+  let gGrid, gGridT, gRoute, gTrafTiles, gTraf, gRadar, gConf, gInc, radar = null, svg, g, gTiles, proj, path, zoom, k = 1, tz = 0, gEmg, gFl, gTrail, countries = [], gCountries, gPosts, gQuake, gNature, gNews, gWx, gNight, gPing, gTV, img, gClouds, ready = false, tileErrs = 0, moveCb = null, moveT = null;
   const tip = $('#tip');
-  const mk = () => Math.min(Math.sqrt(k), 4) / k; // marker scale: grows a little with zoom, then stays a fixed screen size
+  const mk = () => Math.min(Math.sqrt(k), 1.35) / k; // marker scale: grows a little with zoom, then stays a fixed screen size
   function decode(geo) {
     const scale = geo.UTF8Scale || 1024;
     const dec = (c, off) => { const out = []; let px = off[0], py = off[1]; for (let i = 0; i < c.length; i += 2) { let x = c.charCodeAt(i) - 64, y = c.charCodeAt(i + 1) - 64; x = (x >> 1) ^ (-(x & 1)); y = (y >> 1) ^ (-(y & 1)); x += px; y += py; px = x; py = y; out.push([x / scale, y / scale]); } return out; };
+    geo.features.forEach(f => { if (!f.type) f.type = 'Feature'; }); // the world outline omits it, and d3 then draws nothing
     if (geo.UTF8Encoding) geo.features.forEach(f => {
       const gm = f.geometry, off = gm.encodeOffsets;
       if (gm.type === 'Polygon') gm.coordinates = gm.coordinates.map((r, i) => typeof r === 'string' ? dec(r, off[i]) : r);
@@ -1261,7 +1335,7 @@ const MapView = window.MapView = (() => {
     H = Math.max(200, Math.round(W * (r.height || 500) / (r.width || 1000)));
     svg.attr('viewBox', `0 0 ${W} ${H}`);
     zoom.scaleExtent([Math.max(1, H / WORLD), 1 << 16]).extent([[0, 0], [W, H]]);
-    drawTiles(d3.zoomTransform(svg.node()));
+    drawTiles(d3.zoomTransform(svg.node())); if (gGrid) drawGrid(d3.zoomTransform(svg.node()));
   }
 
   function init() {
@@ -1269,8 +1343,9 @@ const MapView = window.MapView = (() => {
     svg = d3.select(el).insert('svg', ':first-child').attr('preserveAspectRatio', 'xMidYMid slice').attr('role', 'img').attr('aria-label', 'World map of live signals, flights and events');
     proj = d3.geoMercator().scale(WORLD / (2 * Math.PI)).translate([WORLD / 2, WORLD / 2]);
     path = d3.geoPath(proj);
-    gTiles = svg.append('g').attr('class', 'tiles');
+    gTiles = svg.append('g').attr('class', 'tiles'); gGrid = svg.append('g').attr('class', 'grid');
     g = svg.append('g');
+    gGridT = svg.append('g').attr('class', 'gridlbl').style('pointer-events', 'none');
     img = g.append('image').attr('x', 0).attr('y', 0).attr('width', WORLD).attr('height', WORLD).attr('preserveAspectRatio', 'none').style('display', 'none');
     g.append('path').datum(d3.geoGraticule10()).attr('class', 'grat').attr('d', path);
     gCountries = g.append('g');
@@ -1287,14 +1362,14 @@ const MapView = window.MapView = (() => {
         .on('click', (e, d) => select({ kind: 'country', key: d.properties.key }));
     } else $('#hudTL').textContent = 'MAP GEOMETRY OFFLINE · SIGNALS ONLY';
     zoom = d3.zoom().translateExtent([[0, 0], [WORLD, WORLD]]).on('zoom', e => {
-      g.attr('transform', e.transform); drawTiles(e.transform); drawRadar(e.transform); drawTrafficTiles(e.transform);
+      g.attr('transform', e.transform); drawTiles(e.transform); drawRadar(e.transform); drawTrafficTiles(e.transform); drawGrid(e.transform);
       const nk = e.transform.k; if (Math.abs(nk - k) / k > 0.04) { k = nk; render(); drawFlights(); }
       clearTimeout(moveT); moveT = setTimeout(() => moveCb && moveCb(), 700);
     });
     svg.call(zoom);
     sizeView(); svg.call(zoom.transform, home());
     if (window.ResizeObserver) new ResizeObserver(() => sizeView()).observe(el);
-    svg.on('mousemove.hud', e => { const [mx, my] = d3.pointer(e, g.node()); const ll = proj.invert([mx, my]); if (ll) $('#hudBR').textContent = `LAT ${ll[1].toFixed(3)}  LON ${ll[0].toFixed(3)}  ZOOM ${tz}`; });
+    svg.on('mousemove.hud', e => { const [mx, my] = d3.pointer(e, g.node()); const ll = proj.invert([mx, my]); if (ll) $('#hudBR').textContent = `${dms(ll[1], 'NS')} ${dms(ll[0], 'EW')} · ${mgrs(ll[1], ll[0])} · Z${tz}`; });
     $('#zin').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 2);
     $('#zout').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 0.5);
     $('#zreset').onclick = () => svg.transition().duration(500).call(zoom.transform, home());
@@ -1317,16 +1392,37 @@ const MapView = window.MapView = (() => {
     $('#layersBody').onchange = e => {
       if (e.target.id === 'baseSel') return setBase(e.target.value);
       if (e.target.id === 'lens') { S.lens = e.target.value; renderSidePosts(); }
-      else { S.layers[e.target.dataset.layer] = e.target.checked; store.set('layers', S.layers); if (e.target.dataset.layer === 'flights') Flights.refresh(); if (e.target.dataset.layer === 'radar') Weather.toggle(); if (e.target.dataset.layer === 'conflict') Conflict.load(); if (e.target.dataset.layer === 'traffic') Traffic.refresh(true); }
+      else { S.layers[e.target.dataset.layer] = e.target.checked; store.set('layers2', S.layers); if (e.target.dataset.layer === 'flights') Flights.refresh(); if (e.target.dataset.layer === 'radar') Weather.toggle(); if (e.target.dataset.layer === 'conflict') Conflict.load(); if (e.target.dataset.layer === 'traffic') Traffic.refresh(true); }
       syncToolbar(); render(); drawFlights(); renderEvents();
     };
   }
-  function setBase(b) { S.base = BASEMAPS[b] ? b : 'vector'; store.set('base', S.base); tileErrs = 0; const sel = $('#baseSel'); if (sel) sel.value = S.base; applyBase(); syncToolbar(); render(); }
+  function setBase(b) { S.base = BASEMAPS[b] ? b : 'vector'; store.set('base2', S.base); tileErrs = 0; const sel = $('#baseSel'); if (sel) sel.value = S.base; applyBase(); syncToolbar(); render(); }
   function renderLegend() { $('#legend').innerHTML = Object.values(PLAT).map(p => `<span><i style="background:${p.color}"></i>${p.label}</span>`).join(''); }
   function subsolar() { const now = new Date(), start = Date.UTC(now.getUTCFullYear(), 0, 0); const day = (now - start) / 86400000; const decl = -23.44 * Math.cos(2 * Math.PI / 365 * (day + 10)); const hrs = now.getUTCHours() + now.getUTCMinutes() / 60; return [(12 - hrs) * 15, decl]; }
 
   // ---- base map: tiles drawn in screen space beneath the transformed vector layers
   const tileUrl = (tpl, z, x, y) => tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{s}', 'abcd'[(x + y) % 4]).replace('{date}', yesterday());
+  // adaptive graticule in screen space with edge labels, plus the scale bar
+  const STEPS = [0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 45, 90]; // ascending
+  function drawGrid(t) {
+    const r = svg.node().getBoundingClientRect(), sx = r.width / W || 1;
+    const b = bbox(), span = Math.max(1e-6, b.lomax - b.lomin), step = STEPS.find(st => span / st <= 10) || 90;
+    const major = st => Math.abs(Math.round(st / (step * 5)) - st / (step * 5)) < 1e-6;
+    const lons = [], lats = [];
+    for (let v = Math.ceil(b.lomin / step) * step; v <= b.lomax + 1e-9; v += step) lons.push(+v.toFixed(6));
+    for (let v = Math.ceil(b.lamin / step) * step; v <= b.lamax + 1e-9; v += step) lats.push(+v.toFixed(6));
+    const X = lon => t.applyX(proj([lon, 0])[0]), Y = lat => t.applyY(proj([0, lat])[1]);
+    const lines = lons.map(v => ({ k: 'o' + v, x1: X(v), x2: X(v), y1: 0, y2: H, m: major(v) })).concat(lats.map(v => ({ k: 'a' + v, x1: 0, x2: W, y1: Y(v), y2: Y(v), m: major(v) })));
+    gGrid.selectAll('line').data(lines, d => d.k).join('line').attr('class', d => 'gridl' + (d.m ? ' major' : '')).attr('x1', d => d.x1).attr('x2', d => d.x2).attr('y1', d => d.y1).attr('y2', d => d.y2);
+    const dec = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3, f = (v, h) => Math.abs(v).toFixed(dec) + '°' + (v === 0 ? '' : h[v > 0 ? 0 : 1]);
+    const lbl = lons.filter(v => X(v) > 30 / sx && X(v) < W - 30 / sx).map(v => ({ k: 'o' + v, x: X(v) + 3 / sx, y: H - 4 / sx, t: f(v, 'EW') }))
+      .concat(lats.filter(v => Y(v) > 70 / sx && Y(v) < H - 40 / sx).map(v => ({ k: 'a' + v, x: 4 / sx, y: Y(v) - 3 / sx, t: f(v, 'NS') })));
+    gGridT.selectAll('text').data(lbl, d => d.k).join('text').attr('class', 'gridt').attr('x', d => d.x).attr('y', d => d.y).attr('font-size', 9 / sx).style('font-size', (9 / sx) + 'px').text(d => d.t);
+    // scale bar at the map centre's latitude
+    const lat = (b.lamin + b.lamax) / 2, mpp = 40075016.686 * Math.cos(lat * Math.PI / 180) / (WORLD * t.k * sx), want = 110 * mpp;
+    const nice = [1, 2, 5].flatMap(m => [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7].map(p => m * p)).sort((a, c) => a - c).filter(v => v <= want).pop() || 1;
+    $('#scaleI').style.width = Math.round(nice / mpp) + 'px'; $('#scaleT').textContent = nice >= 1000 ? (nice / 1000) + ' km' : nice + ' m';
+  }
   function drawTiles(t) {
     if (!gTiles) return;
     const b = BASEMAPS[S.base] || BASEMAPS.vector;
@@ -1336,10 +1432,10 @@ const MapView = window.MapView = (() => {
     const n = 2 ** tz, ts = WORLD * t.k / n;
     const i0 = Math.floor(-t.x / ts), i1 = Math.floor((W - t.x) / ts), j0 = Math.max(0, Math.floor(-t.y / ts)), j1 = Math.min(n - 1, Math.floor((H - t.y) / ts));
     const ok = (i1 - i0 + 1) * (j1 - j0 + 1) <= 200;
-    gTiles.selectAll('g').data(b.tiles).join('g').each(function (tpl) {
+    gTiles.selectAll('g').data(b.tiles).join('g').attr('class', (tpl, i) => (b.cls || [])[i] || null).each(function (tpl) {
       const list = [];
       if (ok) for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const x = ((i % n) + n) % n; list.push({ key: `${tz}/${i}/${j}`, href: tileUrl(tpl, tz, x, j), i, j }); }
-      d3.select(this).selectAll('image').data(list, d => d.key).join(en => en.append('image').attr('preserveAspectRatio', 'none').on('error', tileError).attr('href', d => d.href))
+      d3.select(this).selectAll('image').data(list, d => d.href).join(en => en.append('image').attr('preserveAspectRatio', 'none').on('error', tileError).attr('href', d => d.href))
         .attr('x', d => t.x + d.i * ts).attr('y', d => t.y + d.j * ts).attr('width', ts + 0.6).attr('height', ts + 0.6);
     });
   }
@@ -1540,7 +1636,7 @@ const MapView = window.MapView = (() => {
       .on('mousemove', (e, d) => showTip(e, `<b style="color:${CF.LEVEL[d.level].color}">${esc(d.name)}</b> · ${esc(d.country)}<br>${esc(d.summary)}<br><span class="mono">${(d.reports7d || 0).toLocaleString()} conflict reports · 7 days</span>`)).on('mouseleave', hideTip)
       .on('click', (e, d) => { e.stopPropagation(); select({ kind: 'conflict', item: d }); });
     gConf.selectAll('text.clabel').data(k >= 2.5 ? zones : [], d => d.id).join('text').attr('class', 'clabel')
-      .attr('transform', d => `translate(${proj([d.lon, d.lat])}) scale(${s / Math.min(Math.sqrt(k), 4) * 1.6})`).attr('text-anchor', 'middle').attr('fill', d => CF.LEVEL[d.level].color).text(d => d.name);
+      .attr('transform', d => `translate(${proj([d.lon, d.lat])}) scale(${s / Math.min(Math.sqrt(k), 1.6)})`).attr('text-anchor', 'middle').attr('fill', d => CF.LEVEL[d.level].color).text(d => d.name);
   }
   function drawIncidents() {
     const list = S.layers.incidents ? Incidents.clusters() : [];
@@ -1608,7 +1704,7 @@ function syncToolbar() {
   if (!fs && typeof fsCard === 'function') fsCard(false);
   $('#tbFull').setAttribute('aria-pressed', fs); $('#tbFull').querySelector('.t').textContent = fs ? 'Exit full screen' : 'Full screen';
 }
-$$('[data-base]').forEach(b => b.onclick = () => { const v = b.dataset.base; MapView.setBase(v === 'sat' ? (API.server ? 'hybrid' : 'rendered') : v === 'streets' ? 'streets' : 'vector'); });
+$$('[data-base]').forEach(b => b.onclick = () => { const v = b.dataset.base; MapView.setBase(v === 'sat' ? (API.server ? 'hybrid' : 'rendered') : v === 'streets' ? 'streets' : API.server ? 'tactical' : 'vector'); });
 $('#tbSize').onclick = () => { S.size = { S: 'M', M: 'L', L: 'S' }[S.size]; store.set('mapSize', S.size); syncToolbar(); };
 $('#tbPin').onclick = () => { S.pinned = !S.pinned; store.set('pinned', S.pinned); syncToolbar(); };
 $('#tbFull').onclick = async () => {
@@ -1631,7 +1727,8 @@ narrow.addEventListener('change', placeSide);
 
 // ============================================================ side panel: inspect · posts · events
 function sideTab(t) { S.sideTab = t; $$('.stabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === t)); ['inspect', 'posts', 'events', 'route'].forEach(p => ($('#p-' + p).hidden = p !== t)); if (t === 'posts') renderSidePosts(); if (t === 'events') renderEvents(); if (t === 'route') Route.render(); }
-$('.stabs').onclick = e => { const b = e.target.closest('button'); if (b) sideTab(b.dataset.p); };
+function sideOpen(open) { const side = $('#side'); side.classList.toggle('collapsed', !open); $('#sideTg').setAttribute('aria-expanded', open); $('#sideTg').textContent = open ? 'Hide ▴' : 'Show ▾'; }
+$('.stabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'sideTg') return sideOpen($('#side').classList.contains('collapsed')); sideOpen(true); sideTab(b.dataset.p); };
 window.select = s => select(s);
 const isFull = () => !!document.fullscreenElement || $('#deck').classList.contains('fs');
 function fsCard(show) {
@@ -1641,7 +1738,7 @@ function fsCard(show) {
 }
 $('#fsCardX').onclick = () => fsCard(false);
 function select(s) {
-  S.sel = s; sideTab('inspect'); renderDetail(); MapView.render();
+  S.sel = s; sideOpen(true); sideTab('inspect'); renderDetail(); MapView.render();
   if (isFull()) return fsCard(true);
   const side = $('#side'), r = side.getBoundingClientRect(), top = S.pinned ? $('#dock').getBoundingClientRect().bottom : 0;
   if (r.top < top || r.top > innerHeight - 120) { side.style.scrollMarginTop = (S.pinned ? $('#dock').offsetHeight + 8 : 8) + 'px'; side.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -1660,10 +1757,20 @@ function renderDetail() {
   if (!s) {
     const tr = C.trends(S.posts, { windowMin: 30, limit: 5 });
     const tb = C.topicBreakdown(S.posts.filter(p => Date.now() - p.ts < 3600000)).slice(0, 5);
-    el.innerHTML = `<header><h2>Global picture</h2><span class="label">last 30 min</span></header>
-      <p class="note" style="margin-top:0">Click any country, signal dot, quake, storm, city or TV pin on the map to inspect it.</p>
-      <div class="label sub">Top topics</div><div class="bars">${tb.map(t => `<div class="barrow click" data-lens="${t.key}"><span style="color:${TOPICS[t.key].color}">${esc(t.label)}</span><span class="track"><b style="width:${t.count / Math.max(1, tb[0].count) * 100}%;background:${TOPICS[t.key].color}"></b></span><span class="n">${t.count}</span></div>`).join('')}</div>
-      <div class="label sub">Trending terms</div><div class="bars">${tr.map(t => `<div class="barrow click" data-term="${esc(t.term)}"><span>${esc(t.term)}</span><span class="track"><b style="width:${(t.count / tr[0].count) * 100}%"></b></span><span class="n">${t.count}</span></div>`).join('') || '<p class="empty">Gathering signal…</p>'}</div>`;
+    const sev = { critical: 0, warning: 1, info: 2 }, scol = { critical: 'var(--crit)', warning: 'var(--plasma)', info: 'var(--ion)' };
+    const emg = (S.events.emergency || []).filter(e => e.severity !== 'info').slice().sort((a, b) => sev[a.severity] - sev[b.severity] || b.ts - a.ts).slice(0, 5);
+    const inc = (window.Incidents ? Incidents.clusters() : []).slice().sort((a, b) => b.count - a.count).slice(0, 5);
+    const trf = window.Traffic ? Traffic.alerts().slice(0, 5) : [];
+    const row = (i, col, title, sub, t) => `<button class="srow" data-i="${i}"><i style="background:${col}"></i><span>${esc(title)}<small>${esc(sub)}</small></span><span class="t">${t}</span></button>`;
+    const items = [];
+    const col1 = emg.map(e => { items.push({ k: 'incident', item: e }); return row(items.length - 1, scol[e.severity], e.title, e.detail || e.source || '', ago(e.ts)); }).join('') || '<p class="empty">No active emergencies.</p>';
+    const col2 = inc.map(c => { items.push({ k: 'incidents', item: c }); return row(items.length - 1, Incidents.color(c.type), `${c.label} · ${c.place}`, (c.posts[0] && c.posts[0].text || '').slice(0, 90), c.count + '×'); }).join('') || '<p class="empty">No incidents reported in the last 24 h.</p>';
+    const col3 = trf.map(j => { items.push({ k: 'traffic', item: j }); return row(items.length - 1, j.magnitude >= 3 ? 'var(--crit)' : 'var(--plasma)', `${j.severity} traffic · ${j.road || j.from || ''}`, j.cause ? 'Cause: ' + j.cause.label : 'Cause unknown', j.delay ? Math.round(j.delay / 60) + ' min' : ''); }).join('') || '<p class="empty">No heavy traffic in view.</p>';
+    el.innerHTML = `<header><h2>Situation report</h2><span class="label">${new Date().toISOString().slice(11, 16)}Z · click any line to locate</span></header>
+      <div class="sitrep"><div><h3>Emergencies <b>${(S.events.emergency || []).filter(e => e.severity !== 'info').length}</b></h3>${col1}</div>
+        <div><h3>Incidents · 24 h <b>${(window.Incidents ? Incidents.clusters() : []).length}</b></h3>${col2}</div>
+        <div><h3>Heavy traffic <b>${trf.length}</b></h3>${col3}</div></div>`;
+    el.querySelectorAll('.srow').forEach(b => (b.onclick = () => { const it = items[+b.dataset.i], o = it.item; select({ kind: it.k, item: o }); if (o.lat != null) MapView.focus(o.lon, o.lat, it.k === 'traffic' ? 1024 : 6); }));
     el.querySelectorAll('[data-term]').forEach(b => (b.onclick = () => select({ kind: 'trend', term: b.dataset.term })));
     el.querySelectorAll('[data-lens]').forEach(b => (b.onclick = () => { S.lens = b.dataset.lens; $('#lens').value = S.lens; MapView.render(); sideTab('posts'); }));
     return;
@@ -1935,17 +2042,9 @@ function renderAnalytics(force) {
   $('#aNote').textContent = `${scope.length.toLocaleString()} posts in scope${tp ? ' · ' + TOPICS[tp].label : ''}${c ? ' · ' + c : ''}. Every post is scored for sentiment and sorted into topics as it arrives; trends compare the last ${S.an.win} minutes with the ${S.an.win} before.`;
   topicTiles($('#aTiles'), region, tp, k => { S.an.topic = S.an.topic === k ? '' : k; briefFor = null; renderAnalytics(true); }, S.an.win);
   renderBrief();
-  const tl = C.timeline(scope, 30);
-  const labels = Array.from({ length: 30 }, (_, i) => new Date(tl.start + i * tl.step).toISOString().slice(11, 16));
-  const ds = Object.entries(tl.series).sort((a, b) => b[1].reduce((x, y) => x + y) - a[1].reduce((x, y) => x + y)).map(([pl, data]) => ({ label: PLAT[pl]?.label || pl, data, borderColor: PLAT[pl]?.color, backgroundColor: PLAT[pl]?.color + '22', borderWidth: 1.5, pointRadius: 0, tension: 0.35, fill: false }));
-  if (window.Chart) {
-    if (!chTime) chTime = new Chart($('#cTime'), { type: 'line', data: { labels, datasets: ds }, options: { animation: false, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true } } }, scales: { x: { grid: { color: '#111f30' }, ticks: { maxTicksLimit: 6 } }, y: { beginAtZero: true, grid: { color: '#111f30' }, ticks: { precision: 0 } } } } });
-    else { chTime.data.labels = labels; chTime.data.datasets = ds; chTime.update('none'); }
-    const m = { positive: 0, neutral: 0, negative: 0 }; scope.forEach(p => m[p.mood]++);
-    const md = [m.positive, m.neutral, m.negative];
-    if (!chMood) chMood = new Chart($('#cMood'), { type: 'doughnut', data: { labels: ['Positive', 'Neutral', 'Negative'], datasets: [{ data: md, backgroundColor: ['#3ff2a4', '#3a5574', '#ff4f6d'], borderColor: '#08101b', borderWidth: 2 }] }, options: { animation: false, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'right', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true } } } } });
-    else { chMood.data.datasets[0].data = md; chMood.update('none'); }
-  }
+  { const m = { positive: 0, neutral: 0, negative: 0 }; scope.forEach(p => m[p.mood]++); const tot = Math.max(1, m.positive + m.neutral + m.negative), col = { positive: 'var(--ok)', neutral: '#4a5a52', negative: 'var(--crit)' };
+    $('#moodSplit').innerHTML = `<div style="display:flex;height:10px;border:1px solid var(--line)">${['positive', 'neutral', 'negative'].map(k => m[k] ? `<i style="flex:${m[k]};background:${col[k]}"></i>` : '').join('')}</div>
+      <div class="row" style="justify-content:space-between;margin-top:8px;font:500 12px var(--f-mono)">${['positive', 'neutral', 'negative'].map(k => `<span><span style="color:${col[k]}">■</span> ${k[0].toUpperCase() + k.slice(1)} ${Math.round(m[k] / tot * 100)}%</span>`).join('')}</div>`; }
   const bp = C.breakdown(scope, 'platform');
   $('#moodPlat').innerHTML = bp.slice(0, 6).map(r => `<div class="barrow"><span style="color:${PLAT[r.key]?.color}">${esc(PLAT[r.key]?.label || r.key)}</span><span class="track" style="background:linear-gradient(90deg,transparent 49.5%,#24405f 49.5% 50.5%,transparent 50.5%),var(--line)"><b style="left:${r.sentiment < 0 ? 50 + r.sentiment * 100 : 50}%;width:${Math.min(50, Math.abs(r.sentiment) * 100)}%;background:${r.sentiment < 0 ? 'var(--crit)' : 'var(--ok)'}"></b></span><span class="n">${r.sentiment >= 0 ? '+' : ''}${r.sentiment.toFixed(2)}</span></div>`).join('');
   const tr = C.trends(scope, { windowMin: S.an.win, limit: 15 });
@@ -1960,7 +2059,7 @@ function renderAnalytics(force) {
   $('#geoBars').innerHTML = geo.map(r => `<div class="barrow ${c ? '' : 'click'}" data-k="${esc(r.key)}"><span>${esc(r.key)}</span><span class="track"><b style="width:${r.count / geo[0].count * 100}%"></b></span><span class="n">${r.count}</span></div>`).join('') || '<p class="empty">No located posts yet.</p>';
   const cities = C.breakdown(scope, 'city').slice(0, 10);
   $('#cityBody').innerHTML = cities.map(r => { const t = C.trends(scope.filter(p => p.city === r.key), { windowMin: 240, limit: 1, minCount: 1 })[0]; return `<tr><td>${esc(r.key)}</td><td style="color:var(--dim)">${esc(r.country)}</td><td class="num">${r.count}</td><td>${meter(r.sentiment)}</td><td style="color:var(--plasma)">${t ? esc(t.term) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No city-level signal yet.</td></tr>';
-  $('#platBars').innerHTML = bp.map(r => `<div class="barrow"><span style="color:${PLAT[r.key]?.color}">${esc(PLAT[r.key]?.label || r.key)}</span><span class="track"><b style="width:${r.count / bp[0].count * 100}%;background:${PLAT[r.key]?.color}"></b></span><span class="n">${Math.round(r.count / Math.max(1, scope.length) * 100)}%</span></div>`).join('');
+  if ($('#platBars')) $('#platBars').innerHTML = bp.map(r => `<div class="barrow"><span style="color:${PLAT[r.key]?.color}">${esc(PLAT[r.key]?.label || r.key)}</span><span class="track"><b style="width:${r.count / bp[0].count * 100}%;background:${PLAT[r.key]?.color}"></b></span><span class="n">${Math.round(r.count / Math.max(1, scope.length) * 100)}%</span></div>`).join('');
   const wx = c ? S.events.weather.filter(w => w.country === c) : S.events.weather;
   const hot = wx.slice().sort((a, b) => b.temp - a.temp)[0], cold = wx.slice().sort((a, b) => a.temp - b.temp)[0], windy = wx.slice().sort((a, b) => b.wind - a.wind)[0];
   const bigQ = S.events.quake.slice().sort((a, b) => b.mag - a.mag)[0];
@@ -2822,7 +2921,7 @@ const Weather = (() => {
   setInterval(() => { if (S.layers.radar && API.radar && !timer) load(); }, 5 * 60000);
   return { toggle };
 })();
-const Incidents = (() => {
+const Incidents = window.Incidents = (() => {
   const COLORS = { strike: '#ff5a52', explosion: '#ff5a52', shooting: '#ff3d7f', stabbing: '#ff6f91', kidnap: '#d58cff', attack: '#ff5a52', fire: '#ff8a3d', 'crash-air': '#f2b134', crash: '#f2b134', flood: '#4fb8ff', quake: '#c98b5e', storm: '#9fb3ff', protest: '#e6c84e', outbreak: '#6fd3a0', collapse: '#c8c8c8' };
   let cache = [], at = 0;
   function clusters() {
@@ -2932,7 +3031,7 @@ const Route = window.Route = (() => {
     if (busy) return; busy = true; err = ''; store.set('route', { from, to }); render();
     try {
       plan = await API.route(from, to); sel = plan.best;
-      if (!S.layers.traffic) { S.layers.traffic = true; store.set('layers', S.layers); }
+      if (!S.layers.traffic) { S.layers.traffic = true; store.set('layers2', S.layers); }
       MapView.drawRoute(); fitNow(); setTimeout(() => Traffic.refresh(true), 900);
     } catch (e) { err = e.message; plan = null; }
     busy = false; render(); MapView.drawRoute();
@@ -3096,6 +3195,7 @@ function route() {
   if (v === 'feeds') Feed.reset();
   if (v === 'alerts') renderAlerts();
   if (v === 'analytics') { renderAnalytics(true); MyAcc.load(); }
+  if (typeof sideOpen === 'function') sideOpen(v === 'overview' || !!S.sel);
   if (v === 'tv') TV.render();
   if (v === 'radio') Radio.show();
   if (v === 'flights') Flights.show();
@@ -3126,7 +3226,7 @@ setInterval(() => Radio.renderIncidents(), 20000);
   chartDefaults();
   countryOptions($('#fCountry'), 'All countries');
   renderWatch(); Feed.init(); initAlerts(); initAnalytics(); TV.init(); Radio.init();
-  if (!S.base) S.base = API.server ? 'streets' : 'vector';
+  if (!S.base) S.base = API.server ? 'tactical' : 'vector';
   MapView.init(); placeSide(); syncToolbar(); renderDetail(); Flights.init(); Accounts.init(); Auth.refresh(); ATC.init(); MyAcc.init(); Conflict.load(); Weather.toggle(); setTimeout(() => Traffic.refresh(true), 1200);
   window.addEventListener('hashchange', route); route();
   loop();
